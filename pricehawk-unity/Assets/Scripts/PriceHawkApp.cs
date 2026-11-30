@@ -46,6 +46,20 @@ namespace PriceHawk
         InputField orderTitleInput;
         InputField orderAmountInput;
 
+        string scanMode = "barcode";
+        string draftBarcode = "";
+        string draftGeminiKey = "";
+        string draftBackendUrl = "";
+        bool scanBusy;
+        string scanStatusMsg = "";
+        string scanErrorMsg = "";
+        BarcodeScanResult lastScanResult;
+        WebCamTexture webCamTex;
+        RawImage scanPreviewImage;
+        InputField barcodeInput;
+        InputField geminiKeyInput;
+        InputField backendUrlInput;
+
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         static void Boot()
         {
@@ -111,7 +125,12 @@ namespace PriceHawk
                             if (sp.flipkartPrice > 0) cur.flipkartPrice = sp.flipkartPrice;
                             if (sp.cromaPrice > 0) cur.cromaPrice = sp.cromaPrice;
                             if (sp.applePrice > 0) cur.applePrice = sp.applePrice;
+                            if (!string.IsNullOrEmpty(sp.barcode)) cur.barcode = sp.barcode;
                             cur.watchlisted = sp.watchlisted;
+                        }
+                        else if (!string.IsNullOrEmpty(sp.id) && !string.IsNullOrEmpty(sp.name))
+                        {
+                            products.Add(sp);
                         }
                     }
                 }
@@ -121,6 +140,8 @@ namespace PriceHawk
                 if (!string.IsNullOrEmpty(saved.userEmail)) data.userEmail = saved.userEmail;
                 if (saved.monthlyBudget > 0) data.monthlyBudget = saved.monthlyBudget;
                 if (saved.lifetimeSaved > 0) data.lifetimeSaved = saved.lifetimeSaved;
+                if (!string.IsNullOrEmpty(saved.geminiApiKey)) data.geminiApiKey = saved.geminiApiKey;
+                if (!string.IsNullOrEmpty(saved.backendBaseUrl)) data.backendBaseUrl = saved.backendBaseUrl;
             }
             catch (Exception e)
             {
@@ -128,6 +149,8 @@ namespace PriceHawk
             }
 
             draftEmail = data.userEmail;
+            draftGeminiKey = data.geminiApiKey ?? "";
+            draftBackendUrl = data.backendBaseUrl ?? "";
         }
 
         void Save()
@@ -272,7 +295,7 @@ namespace PriceHawk
             var row = PriceHawkUI.HStack(navBar, "NavRow", 8, TextAnchor.MiddleCenter, true);
             Stretch(row, 16, 10, 16, 10);
 
-            string[] tabs = { "Dashboard", "Product View", "Price Alerts", "Spend Lens" };
+            string[] tabs = { "Dashboard", "Scan", "Product View", "Price Alerts", "Spend Lens" };
 
             for (int i = 0; i < tabs.Length; i++)
             {
@@ -301,9 +324,15 @@ namespace PriceHawk
         void Show(string t)
         {
             SyncDraftInputs();
+            if (tab == "Scan" && t != "Scan") StopScanCamera();
             tab = t;
             Render();
             if (mainScroll != null) mainScroll.verticalNormalizedPosition = 1f;
+        }
+
+        void OnDestroy()
+        {
+            StopScanCamera();
         }
 
         void SyncDraftInputs()
@@ -312,6 +341,9 @@ namespace PriceHawk
             if (emailInput != null) draftEmail = emailInput.text;
             if (orderTitleInput != null) draftOrderTitle = orderTitleInput.text;
             if (orderAmountInput != null) draftOrderAmount = orderAmountInput.text;
+            if (barcodeInput != null) draftBarcode = barcodeInput.text;
+            if (geminiKeyInput != null) draftGeminiKey = geminiKeyInput.text;
+            if (backendUrlInput != null) draftBackendUrl = backendUrlInput.text;
         }
 
         void Render()
@@ -323,6 +355,9 @@ namespace PriceHawk
             emailInput = null;
             orderTitleInput = null;
             orderAmountInput = null;
+            barcodeInput = null;
+            geminiKeyInput = null;
+            backendUrlInput = null;
 
             BuildNavBar();
 
@@ -330,6 +365,9 @@ namespace PriceHawk
             {
                 case "Dashboard":
                     RenderDashboard();
+                    break;
+                case "Scan":
+                    RenderScan();
                     break;
                 case "Product View":
                     RenderProduct();

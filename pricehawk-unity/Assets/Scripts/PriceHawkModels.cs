@@ -23,10 +23,11 @@ namespace PriceHawk
         public int applePrice;
         public float rating;
         public bool watchlisted;
+        public string barcode;
 
         public Product() { }
 
-        public Product(string id, string name, string subtitle, string category, int original, int price, int lowestEver, int highestEver, int todayDrop, float rating, bool watchlisted = false, int amazonPrice = 0, int flipkartPrice = 0, int cromaPrice = 0, int applePrice = 0)
+        public Product(string id, string name, string subtitle, string category, int original, int price, int lowestEver, int highestEver, int todayDrop, float rating, bool watchlisted = false, int amazonPrice = 0, int flipkartPrice = 0, int cromaPrice = 0, int applePrice = 0, string barcode = "")
         {
             this.id = id;
             this.name = name;
@@ -43,6 +44,7 @@ namespace PriceHawk
             this.flipkartPrice = flipkartPrice > 0 ? flipkartPrice : Mathf.RoundToInt(price * 1.018f / 100f) * 100;
             this.cromaPrice = cromaPrice > 0 ? cromaPrice : Mathf.RoundToInt(price * 1.036f / 100f) * 100;
             this.applePrice = applePrice > 0 ? applePrice : original;
+            this.barcode = barcode ?? "";
         }
 
         public int DiscountPercent => original > 0 ? Mathf.RoundToInt((original - price) * 100f / original) : 0;
@@ -114,6 +116,27 @@ namespace PriceHawk
         public string userEmail = "student@campus.edu";
         public int monthlyBudget = 15000;
         public int lifetimeSaved = 6240;
+        public string geminiApiKey = "";
+        public string backendBaseUrl = "";
+    }
+
+    [Serializable]
+    public class BarcodeScanResult
+    {
+        public string name;
+        public string brand;
+        public string category;
+        public string barcode;
+        public int currentPrice;
+        public int lowPrice;
+        public int highPrice;
+        public int launchPrice;
+        public string cheapestStore;
+        public string verdict;
+        public bool nearLow;
+        public string confidence;
+        public string source;
+        public string matchedProductId;
     }
 
     public static class PriceHawkTheme
@@ -166,15 +189,15 @@ namespace PriceHawk
         {
             return new List<Product>
             {
-                new Product("15pm", "iPhone 15 Pro Max", "256GB, Natural Titanium", "Phones", 159900, 134900, 131900, 159900, 3000, 4.8f, true, 134900, 136400, 138900, 159900),
-                new Product("15p", "iPhone 15 Pro", "128GB, Blue Titanium", "Phones", 134900, 119900, 115900, 134900, 0, 4.7f, false, 121400, 119900, 122900, 134900),
-                new Product("15pl", "iPhone 15 Plus", "128GB, Midnight", "Phones", 89900, 79900, 76900, 89900, 0, 4.6f, false, 79900, 80900, 81900, 89900),
-                new Product("15", "iPhone 15", "128GB, Pink", "Phones", 79900, 69900, 65900, 79900, 2000, 4.7f, true, 69900, 70500, 71900, 79900),
-                new Product("14", "iPhone 14", "128GB, Starlight", "Phones", 69900, 59900, 56900, 69900, 0, 4.5f, false, 60900, 59900, 61400, 69900),
-                new Product("13", "iPhone 13", "128GB, Midnight", "Phones", 59900, 49900, 47900, 59900, 1500, 4.6f, false, 49900, 50900, 51900, 59900),
-                new Product("mba", "MacBook Air M3", "13\", 8GB / 256GB", "Laptops", 114900, 99900, 96900, 114900, 0, 4.9f, true, 99900, 101900, 102900, 114900),
-                new Product("app2", "AirPods Pro (2nd Gen)", "USB-C MagSafe Case", "Audio", 24900, 19900, 18490, 24900, 0, 4.8f, false, 19900, 20400, 20900, 24900),
-                new Product("xm5", "Sony WH-1000XM5", "Wireless ANC Headphones", "Audio", 34990, 24990, 22990, 34990, 0, 4.7f, false, 24990, 25490, 25990, 29990)
+                new Product("15pm", "iPhone 15 Pro Max", "256GB, Natural Titanium", "Phones", 159900, 134900, 131900, 159900, 3000, 4.8f, true, 134900, 136400, 138900, 159900, "0195949048326"),
+                new Product("15p", "iPhone 15 Pro", "128GB, Blue Titanium", "Phones", 134900, 119900, 115900, 134900, 0, 4.7f, false, 121400, 119900, 122900, 134900, "0195949019272"),
+                new Product("15pl", "iPhone 15 Plus", "128GB, Midnight", "Phones", 89900, 79900, 76900, 89900, 0, 4.6f, false, 79900, 80900, 81900, 89900, "0195949037511"),
+                new Product("15", "iPhone 15", "128GB, Pink", "Phones", 79900, 69900, 65900, 79900, 2000, 4.7f, true, 69900, 70500, 71900, 79900, "0195949035968"),
+                new Product("14", "iPhone 14", "128GB, Starlight", "Phones", 69900, 59900, 56900, 69900, 0, 4.5f, false, 60900, 59900, 61400, 69900, "0194253408727"),
+                new Product("13", "iPhone 13", "128GB, Midnight", "Phones", 59900, 49900, 47900, 59900, 1500, 4.6f, false, 49900, 50900, 51900, 59900, "0194252705391"),
+                new Product("mba", "MacBook Air M3", "13\", 8GB / 256GB", "Laptops", 114900, 99900, 96900, 114900, 0, 4.9f, true, 99900, 101900, 102900, 114900, "0195949112737"),
+                new Product("app2", "AirPods Pro (2nd Gen)", "USB-C MagSafe Case", "Audio", 24900, 19900, 18490, 24900, 0, 4.8f, false, 19900, 20400, 20900, 24900, "0195949052484"),
+                new Product("xm5", "Sony WH-1000XM5", "Wireless ANC Headphones", "Audio", 34990, 24990, 22990, 34990, 0, 4.7f, false, 24990, 25490, 25990, 29990, "4548736132566")
             };
         }
 
