@@ -13,11 +13,12 @@ const series = (from: number, to: number, n: number): number[] => {
   return out;
 };
 
-const make = (id: string, name: string, original: number, price: number) => ({
+const make = (id: string, name: string, original: number, price: number, barcode: string) => ({
   id,
   name,
   original,
   price,
+  barcode,
   history: {
     '1M': series(price * 1.03, price, 15),
     '3M': series(price * 1.08, price, 24),
@@ -27,13 +28,28 @@ const make = (id: string, name: string, original: number, price: number) => ({
 });
 
 export const PRODUCTS = [
-  make('15pm', 'iPhone 15 Pro Max', 159900, 134900),
-  make('15p', 'iPhone 15 Pro', 134900, 119900),
-  make('15pl', 'iPhone 15 Plus', 89900, 79900),
-  make('15', 'iPhone 15', 79900, 69900),
-  make('14', 'iPhone 14', 69900, 59900),
-  make('13', 'iPhone 13', 59900, 49900),
+  make('15pm', 'iPhone 15 Pro Max', 159900, 134900, '0195949048326'),
+  make('15p', 'iPhone 15 Pro', 134900, 119900, '0195949019272'),
+  make('15pl', 'iPhone 15 Plus', 89900, 79900, '0195949037511'),
+  make('15', 'iPhone 15', 79900, 69900, '0195949035968'),
+  make('14', 'iPhone 14', 69900, 59900, '0194253408727'),
+  make('13', 'iPhone 13', 59900, 49900, '0194252705391'),
 ];
+
+export type Product = (typeof PRODUCTS)[number];
+
+export function findProductByBarcode(code: string): Product | null {
+  const clean = code.replace(/\D/g, '');
+  if (!clean) return null;
+  const exact = PRODUCTS.find((p) => p.barcode === clean || p.barcode.endsWith(clean));
+  if (exact) return exact;
+  // Deterministic prototype fallback so any real-world barcode still resolves to a catalog demo item
+  let hash = 0;
+  for (let i = 0; i < clean.length; i++) {
+    hash = (hash * 31 + clean.charCodeAt(i)) % PRODUCTS.length;
+  }
+  return PRODUCTS[Math.abs(hash) % PRODUCTS.length];
+}
 
 export const RANGES = ['1M', '3M', '6M', '1Y'] as const;
 

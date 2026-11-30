@@ -16,9 +16,13 @@
     "@react-navigation/native": "^7.5.1",
     "react": "19.3.0",
     "react-native": "0.88.0",
+    "react-native-image-picker": "^8.3.0",
+    "react-native-nitro-image": "^0.15.2",
+    "react-native-nitro-modules": "^0.37.2",
     "react-native-safe-area-context": "^5.5.2",
     "react-native-screens": "^4.30.0",
-    "react-native-svg": "^15.16.0"
+    "react-native-svg": "^15.16.0",
+    "react-native-vision-camera": "^5.2.5"
   },
   "devDependencies": {
     "@babel/core": "^7.25.2",

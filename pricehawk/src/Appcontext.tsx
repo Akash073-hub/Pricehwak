@@ -43,7 +43,7 @@ export function AppProvider({ children }: PropsWithChildren) {
           setPrices({ ...basePrices(), ...saved.prices });
           setAlerts(saved.alerts || []);
         }
-      } catch (e) {
+      } catch {
         // first launch or storage unavailable
       }
       setReady(true);

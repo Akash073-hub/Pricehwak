@@ -8,6 +8,7 @@ import { AppProvider } from './Appcontext';
 import { colors } from './Theme';
 import DashboardScreen from './Dashboardscreen';
 import ProductScreen from './Productscreen';
+import ARScanScreen from './ARScanScreen';
 import AlertsScreen from './Alertsscreen';
 import SpendScreen from './Spendscreen';
 
@@ -43,6 +44,7 @@ export default function App() {
           >
             <Tab.Screen name="Home" component={DashboardScreen} options={{ title: 'PriceHawk' }} />
             <Tab.Screen name="Product" component={ProductScreen} options={{ title: 'Price history' }} />
+            <Tab.Screen name="Scan" component={ARScanScreen} options={{ title: 'AR Scan' }} />
             <Tab.Screen name="Alerts" component={AlertsScreen} options={{ title: 'Price alerts' }} />
             <Tab.Screen name="Spend" component={SpendScreen} options={{ title: 'Spend Lens' }} />
           </Tab.Navigator>
