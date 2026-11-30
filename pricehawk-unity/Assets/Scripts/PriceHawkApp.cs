@@ -183,7 +183,7 @@ namespace PriceHawk
 
             var scaler = root.GetComponent<CanvasScaler>();
             scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-            scaler.referenceResolution = new Vector2(900, 1600);
+            scaler.referenceResolution = new Vector2(540, 960);
             scaler.matchWidthOrHeight = 0f;
 
             var outerBg = PriceHawkUI.Panel(root.transform, "OuterBackground", PriceHawkTheme.Surface).rectTransform;
@@ -198,7 +198,7 @@ namespace PriceHawk
             header.anchorMin = new Vector2(0, 1);
             header.anchorMax = new Vector2(1, 1);
             header.pivot = new Vector2(0.5f, 1);
-            header.sizeDelta = new Vector2(0, 84);
+            header.sizeDelta = new Vector2(0, 72);
             header.anchoredPosition = Vector2.zero;
 
             var headerBorder = PriceHawkUI.Panel(header, "HeaderBorder", PriceHawkTheme.Border).rectTransform;
@@ -207,16 +207,16 @@ namespace PriceHawk
             headerBorder.pivot = new Vector2(0.5f, 0);
             headerBorder.sizeDelta = new Vector2(0, 1);
 
-            var hRow = PriceHawkUI.HStack(header, "HeaderRow", 12, TextAnchor.MiddleLeft, false);
-            Stretch(hRow, 24, 10, 24, 10);
+            var hRow = PriceHawkUI.HStack(header, "HeaderRow", 10, TextAnchor.MiddleLeft, false);
+            Stretch(hRow, 16, 8, 16, 8);
 
             var brandCol = PriceHawkUI.VStack(hRow, "BrandCol", 2);
             PriceHawkUI.SetLayout(brandCol, flexW: 1);
-            PriceHawkUI.Label(brandCol, "PriceHawk", 22, PriceHawkTheme.Ink, FontStyle.Bold);
-            PriceHawkUI.Label(brandCol, "Price Tracking  •  Alert System  •  Spend Analytics", 11, PriceHawkTheme.Muted);
+            PriceHawkUI.Label(brandCol, "PriceHawk", 20, PriceHawkTheme.Ink, FontStyle.Bold);
+            PriceHawkUI.Label(brandCol, "Price Tracking  •  Alerts  •  Spend", 10, PriceHawkTheme.Muted);
 
-            headerStatus = PriceHawkUI.Label(hRow, products.Count + " tracked", 13, PriceHawkTheme.Muted, FontStyle.Normal, TextAnchor.MiddleRight);
-            PriceHawkUI.SetLayout(headerStatus, minW: 165);
+            headerStatus = PriceHawkUI.Label(hRow, products.Count + " tracked", 12, PriceHawkTheme.Muted, FontStyle.Bold, TextAnchor.MiddleRight);
+            PriceHawkUI.SetLayout(headerStatus, minW: 110, flexW: 0);
 
             // Scrollable Body
             var scrollGo = new GameObject("ContentScroll", typeof(RectTransform), typeof(ScrollRect), typeof(Image), typeof(RectMask2D));
@@ -230,7 +230,7 @@ namespace PriceHawk
             mainScroll.scrollSensitivity = 35f;
 
             var scrollRt = scrollGo.GetComponent<RectTransform>();
-            Stretch(scrollRt, 0, 88, 0, 84);
+            Stretch(scrollRt, 0, 76, 0, 72);
 
             body = PriceHawkUI.Rect(scrollRt, "Content");
             body.anchorMin = new Vector2(0, 1);
@@ -240,8 +240,8 @@ namespace PriceHawk
             body.sizeDelta = Vector2.zero;
 
             var bodyLayout = body.gameObject.AddComponent<VerticalLayoutGroup>();
-            bodyLayout.padding = new RectOffset(20, 20, 18, 28);
-            bodyLayout.spacing = 14;
+            bodyLayout.padding = new RectOffset(14, 14, 12, 24);
+            bodyLayout.spacing = 12;
             bodyLayout.childControlWidth = true;
             bodyLayout.childControlHeight = true;
             bodyLayout.childForceExpandWidth = true;
@@ -258,7 +258,7 @@ namespace PriceHawk
             navBar.anchorMin = new Vector2(0, 0);
             navBar.anchorMax = new Vector2(1, 0);
             navBar.pivot = new Vector2(0.5f, 0);
-            navBar.sizeDelta = new Vector2(0, 88);
+            navBar.sizeDelta = new Vector2(0, 76);
             navBar.anchoredPosition = Vector2.zero;
 
             var navBorder = PriceHawkUI.Panel(navBar, "NavBorder", PriceHawkTheme.Border).rectTransform;
@@ -273,8 +273,8 @@ namespace PriceHawk
             toastRect.anchorMin = new Vector2(0.5f, 1);
             toastRect.anchorMax = new Vector2(0.5f, 1);
             toastRect.pivot = new Vector2(0.5f, 1);
-            toastRect.sizeDelta = new Vector2(720, 48);
-            toastRect.anchoredPosition = new Vector2(0, -96);
+            toastRect.sizeDelta = new Vector2(480, 48);
+            toastRect.anchoredPosition = new Vector2(0, -80);
             toastLabel = PriceHawkUI.Label(toastRect, "", 14, PriceHawkTheme.Cream, FontStyle.Bold, TextAnchor.MiddleCenter);
             Stretch(toastLabel.rectTransform, 18, 4, 18, 4);
             toastRect.gameObject.SetActive(false);

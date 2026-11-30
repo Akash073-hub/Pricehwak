@@ -66,7 +66,7 @@ namespace PriceHawk
                     PriceHawkUI.Badge(dRow, "-" + PriceHawkTheme.Inr(dp.todayDrop) + " today", PriceHawkTheme.Green, PriceHawkTheme.GreenDim, 11);
                     var viewBtn = PriceHawkUI.ActionButton(dRow, "View", () => { selectedId = dp.id; Show("Product View"); },
                         PriceHawkTheme.Surface, PriceHawkTheme.Ink, 30, 12, false, PriceHawkTheme.Border);
-                    PriceHawkUI.SetLayout(viewBtn, minW: 66, prefW: 66);
+                    PriceHawkUI.SetLayout(viewBtn, minW: 64, prefW: 64, flexW: 0);
                 }
             }
 
@@ -87,7 +87,7 @@ namespace PriceHawk
             {
                 var clearBtn = PriceHawkUI.ActionButton(searchRow, "Clear", () => { searchQuery = ""; Render(); },
                     PriceHawkTheme.Surface, PriceHawkTheme.Ink, 42, 13, false, PriceHawkTheme.Border);
-                PriceHawkUI.SetLayout(clearBtn, minW: 74, prefW: 74);
+                PriceHawkUI.SetLayout(clearBtn, minW: 68, prefW: 68, flexW: 0);
             }
 
             string[] cats = { "All", "Today's Drops", "Watchlist", "Phones", "Audio", "Laptops", "Top Drops" };
@@ -101,7 +101,7 @@ namespace PriceHawk
             PriceHawkUI.SetLayout(listTitle, flexW: 1);
             var simBtn = PriceHawkUI.ActionButton(listHead, "Simulate tick", SimulateMarketTick,
                 PriceHawkTheme.Surface, PriceHawkTheme.Ink, 34, 13, false, PriceHawkTheme.Border);
-            PriceHawkUI.SetLayout(simBtn, minW: 128, prefW: 128);
+            PriceHawkUI.SetLayout(simBtn, minW: 112, prefW: 112, flexW: 0);
 
             if (filtered.Count == 0)
             {
@@ -138,7 +138,7 @@ namespace PriceHawk
                 }, item.watchlisted ? PriceHawkTheme.OrangeDim : PriceHawkTheme.Surface,
                    item.watchlisted ? PriceHawkTheme.Orange : PriceHawkTheme.Muted,
                    34, 16, false, item.watchlisted ? (Color?)null : PriceHawkTheme.Border);
-                PriceHawkUI.SetLayout(starBtn, minW: 38, prefW: 38);
+                PriceHawkUI.SetLayout(starBtn, minW: 40, prefW: 40, flexW: 0);
 
                 var priceRow = PriceHawkUI.HStack(card, "PriceRow", 12, TextAnchor.MiddleLeft, false);
                 PriceHawkUI.Label(priceRow, PriceHawkTheme.Inr(item.price), 24, PriceHawkTheme.Ink, FontStyle.Bold);
@@ -187,7 +187,7 @@ namespace PriceHawk
             }, p.watchlisted ? PriceHawkTheme.OrangeDim : PriceHawkTheme.Surface,
                p.watchlisted ? PriceHawkTheme.Orange : PriceHawkTheme.Ink,
                36, 13, false, p.watchlisted ? (Color?)null : PriceHawkTheme.Border);
-            PriceHawkUI.SetLayout(watchBtn, minW: 98, prefW: 98);
+            PriceHawkUI.SetLayout(watchBtn, minW: 88, prefW: 88, flexW: 0);
 
             var pRow = PriceHawkUI.HStack(hero, "PRow", 10, TextAnchor.MiddleLeft, false);
             PriceHawkUI.Label(pRow, PriceHawkTheme.Inr(p.price), 32, PriceHawkTheme.Ink, FontStyle.Bold);
@@ -220,7 +220,7 @@ namespace PriceHawk
                 var rb = PriceHawkUI.ActionButton(cHead, rangeLabels[idx], () => { range = idx; Render(); },
                     active ? PriceHawkTheme.Accent : PriceHawkTheme.Surface2,
                     active ? PriceHawkTheme.Cream : PriceHawkTheme.Ink, 32, 12);
-                PriceHawkUI.SetLayout(rb, minW: 50, prefW: 50);
+                PriceHawkUI.SetLayout(rb, minW: 44, prefW: 44, flexW: 0);
             }
 
             int[] history = History(p);
@@ -244,7 +244,7 @@ namespace PriceHawk
             PriceHawkUI.Badge(scHead, "● Live  " + lastStoreSyncTime, PriceHawkTheme.Green, PriceHawkTheme.GreenDim, 11);
             var refreshBtn = PriceHawkUI.ActionButton(scHead, "Refresh", () => RefreshLiveStores(p),
                 PriceHawkTheme.Surface, PriceHawkTheme.Ink, 30, 12, false, PriceHawkTheme.Border);
-            PriceHawkUI.SetLayout(refreshBtn, minW: 80, prefW: 80);
+            PriceHawkUI.SetLayout(refreshBtn, minW: 76, prefW: 76, flexW: 0);
 
             string[] stores = { "Amazon", "Flipkart", "Croma", "Apple" };
             int[] storePrices = { p.amazonPrice, p.flipkartPrice, p.cromaPrice, p.applePrice };
@@ -259,26 +259,26 @@ namespace PriceHawk
                 bool isBest = storePrice == minStorePrice;
                 string storeName = stores[i];
 
-                var sRow = PriceHawkUI.HStack(storeCard, "Store_" + i, 10, TextAnchor.MiddleLeft, false);
+                var sRow = PriceHawkUI.HStack(storeCard, "Store_" + i, 8, TextAnchor.MiddleLeft, false);
                 var sCol = PriceHawkUI.VStack(sRow, "StoreCol", 2);
-                PriceHawkUI.SetLayout(sCol, minW: 155, prefW: 155);
+                PriceHawkUI.SetLayout(sCol, minW: 112, prefW: 112, flexW: 0);
                 PriceHawkUI.Label(sCol, storeName, 14, isBest ? PriceHawkTheme.Ink : PriceHawkTheme.Muted, isBest ? FontStyle.Bold : FontStyle.Normal);
-                PriceHawkUI.Label(sCol, storeNotes[i], 11, PriceHawkTheme.Muted);
+                PriceHawkUI.Label(sCol, storeNotes[i], 10, PriceHawkTheme.Muted);
 
                 var barWrap = PriceHawkUI.VStack(sRow, "BarWrap", 0);
                 PriceHawkUI.SetLayout(barWrap, flexW: 1);
                 PriceHawkUI.ProgressBar(barWrap, Mathf.Min(1f, storePrice / (float)Mathf.Max(1, maxStorePrice)), isBest ? PriceHawkTheme.Green : PriceHawkTheme.Muted, 8);
 
-                var sPrice = PriceHawkUI.Label(sRow, PriceHawkTheme.Inr(storePrice), 14, isBest ? PriceHawkTheme.Green : PriceHawkTheme.Ink, FontStyle.Bold, TextAnchor.MiddleRight);
-                PriceHawkUI.SetLayout(sPrice, minW: 100, prefW: 100);
+                var sPrice = PriceHawkUI.Label(sRow, PriceHawkTheme.Inr(storePrice), 13, isBest ? PriceHawkTheme.Green : PriceHawkTheme.Ink, FontStyle.Bold, TextAnchor.MiddleRight);
+                PriceHawkUI.SetLayout(sPrice, minW: 78, prefW: 78, flexW: 0);
 
-                var buyBtn = PriceHawkUI.ActionButton(sRow, isBest ? "Best • Log" : "Log order", () =>
+                var buyBtn = PriceHawkUI.ActionButton(sRow, isBest ? "Best" : "Log", () =>
                 {
                     LogOrder(p.name, storeName, "Electronics", storePrice);
                 }, isBest ? PriceHawkTheme.GreenDim : PriceHawkTheme.Surface,
                    isBest ? PriceHawkTheme.Green : PriceHawkTheme.Ink,
-                   32, 12, false, isBest ? (Color?)null : PriceHawkTheme.Border);
-                PriceHawkUI.SetLayout(buyBtn, minW: 92, prefW: 92);
+                   34, 12, false, isBest ? (Color?)null : PriceHawkTheme.Border);
+                PriceHawkUI.SetLayout(buyBtn, minW: 64, prefW: 64, flexW: 0);
             }
         }
 
@@ -308,7 +308,7 @@ namespace PriceHawk
                     Save();
                     Render();
                 }, PriceHawkTheme.Surface, PriceHawkTheme.Muted, 28, 12, false, PriceHawkTheme.Border);
-                PriceHawkUI.SetLayout(clearNotifs, minW: 68, prefW: 68);
+                PriceHawkUI.SetLayout(clearNotifs, minW: 64, prefW: 64, flexW: 0);
 
                 int maxNotifs = Mathf.Min(3, data.notifications.Count);
                 for (int i = 0; i < maxNotifs; i++)
@@ -379,7 +379,7 @@ namespace PriceHawk
                 var fb = PriceHawkUI.ActionButton(listHead, filter, () => { alertFilter = filter; Render(); },
                     active ? PriceHawkTheme.Accent : PriceHawkTheme.Surface2,
                     active ? PriceHawkTheme.Cream : PriceHawkTheme.Ink, 30, 12);
-                PriceHawkUI.SetLayout(fb, minW: 80, prefW: 80);
+                PriceHawkUI.SetLayout(fb, minW: 72, prefW: 72, flexW: 0);
             }
 
             var visibleAlerts = alerts.FindAll(a =>
@@ -419,7 +419,7 @@ namespace PriceHawk
                     Render();
                     ShowToast("Alert removed", PriceHawkTheme.Muted);
                 }, PriceHawkTheme.WarnDim, PriceHawkTheme.Warn, 32, 12);
-                PriceHawkUI.SetLayout(delBtn, minW: 74, prefW: 74);
+                PriceHawkUI.SetLayout(delBtn, minW: 68, prefW: 68, flexW: 0);
 
                 float progress = alert.triggered ? 1f : Mathf.Clamp01((float)alert.target / Mathf.Max(1, prod.price));
                 PriceHawkUI.ProgressBar(listCard, progress, alert.triggered ? PriceHawkTheme.Green : PriceHawkTheme.Accent, 5);
@@ -522,15 +522,15 @@ namespace PriceHawk
                     if (o.category == cat) catSum += o.amount;
 
                 var cRow = PriceHawkUI.HStack(catCard, "Cat_" + cat, 10, TextAnchor.MiddleLeft, false);
-                var cLbl = PriceHawkUI.Label(cRow, cat, 14, PriceHawkTheme.Ink);
-                PriceHawkUI.SetLayout(cLbl, minW: 120, prefW: 120);
+                var cLbl = PriceHawkUI.Label(cRow, cat, 13, PriceHawkTheme.Ink);
+                PriceHawkUI.SetLayout(cLbl, minW: 88, prefW: 88, flexW: 0);
 
                 var bWrap = PriceHawkUI.VStack(cRow, "BWrap", 0);
                 PriceHawkUI.SetLayout(bWrap, flexW: 1);
                 PriceHawkUI.ProgressBar(bWrap, catSum / (float)denom, catColors[i % catColors.Length], 8);
 
-                var vLbl = PriceHawkUI.Label(cRow, PriceHawkTheme.Inr(catSum), 14, PriceHawkTheme.Muted, FontStyle.Bold, TextAnchor.MiddleRight);
-                PriceHawkUI.SetLayout(vLbl, minW: 95, prefW: 95);
+                var vLbl = PriceHawkUI.Label(cRow, PriceHawkTheme.Inr(catSum), 13, PriceHawkTheme.Muted, FontStyle.Bold, TextAnchor.MiddleRight);
+                PriceHawkUI.SetLayout(vLbl, minW: 72, prefW: 72, flexW: 0);
             }
 
             // 6-Month Spend Chart Card
@@ -560,7 +560,7 @@ namespace PriceHawk
 
                 float h = Mathf.Max(12f, months[i] / (float)maxM * 105f);
                 var bar = PriceHawkUI.Panel(col, "Bar", barColor, PriceHawkUI.ButtonSprite);
-                PriceHawkUI.SetLayout(bar, minH: h, prefH: h, minW: 44, prefW: 44);
+                PriceHawkUI.SetLayout(bar, minH: h, prefH: h, minW: 32, prefW: 32);
 
                 PriceHawkUI.Label(col, mNames[i], 13, i == 5 ? PriceHawkTheme.Ink : PriceHawkTheme.Muted, i == 5 ? FontStyle.Bold : FontStyle.Normal, TextAnchor.MiddleCenter);
             }
@@ -586,16 +586,16 @@ namespace PriceHawk
                 PriceHawkUI.Label(oInfo, o.title, 15, PriceHawkTheme.Ink, FontStyle.Bold);
                 PriceHawkUI.Label(oInfo, o.store + "  •  " + o.category + "  •  " + o.date, 12, PriceHawkTheme.Muted);
 
-                var amtLbl = PriceHawkUI.Label(oRow, PriceHawkTheme.Inr(o.amount), 15, PriceHawkTheme.Ink, FontStyle.Bold, TextAnchor.MiddleRight);
-                PriceHawkUI.SetLayout(amtLbl, minW: 90, prefW: 90);
+                var amtLbl = PriceHawkUI.Label(oRow, PriceHawkTheme.Inr(o.amount), 14, PriceHawkTheme.Ink, FontStyle.Bold, TextAnchor.MiddleRight);
+                PriceHawkUI.SetLayout(amtLbl, minW: 72, prefW: 72, flexW: 0);
 
                 var rmBtn = PriceHawkUI.ActionButton(oRow, "×", () =>
                 {
                     data.orders.Remove(o);
                     Save();
                     Render();
-                }, PriceHawkTheme.Surface, PriceHawkTheme.Muted, 28, 15, false, PriceHawkTheme.Border);
-                PriceHawkUI.SetLayout(rmBtn, minW: 30, prefW: 30);
+                }, PriceHawkTheme.Surface, PriceHawkTheme.Muted, 32, 15, false, PriceHawkTheme.Border);
+                PriceHawkUI.SetLayout(rmBtn, minW: 34, prefW: 34, flexW: 0);
             }
         }
 

@@ -37,16 +37,16 @@ namespace PriceHawk
             }, !isBarcode ? PriceHawkTheme.Accent : PriceHawkTheme.Surface2, !isBarcode ? PriceHawkTheme.Cream : PriceHawkTheme.Ink, 40, 13, true);
 
             // Live Camera Viewfinder Card
-            var camCard = PriceHawkUI.Card(body, "CameraCard", 14, 12);
+            var camCard = PriceHawkUI.Card(body, "CameraCard", 12, 10);
             var camFrame = PriceHawkUI.Panel(camCard, "CameraFrame", PriceHawkTheme.Ink, PriceHawkUI.CardSprite);
             camFrame.gameObject.AddComponent<RectMask2D>();
-            PriceHawkUI.SetLayout(camFrame, minH: 440, prefH: 440);
+            PriceHawkUI.SetLayout(camFrame, minH: 300, prefH: 300);
 
             var camPreviewGo = new GameObject("CameraPreview", typeof(RectTransform), typeof(RawImage));
             camPreviewGo.transform.SetParent(camFrame.transform, false);
             scanPreviewImage = camPreviewGo.GetComponent<RawImage>();
             var camRt = scanPreviewImage.rectTransform;
-            Stretch(camRt, 4, 4, 4, 4);
+            Stretch(camRt, 0, 0, 0, 0);
 
             if (webCamTex != null && webCamTex.isPlaying)
             {
@@ -73,7 +73,7 @@ namespace PriceHawk
             rrt.anchorMin = new Vector2(0.5f, 0.5f);
             rrt.anchorMax = new Vector2(0.5f, 0.5f);
             rrt.pivot = new Vector2(0.5f, 0.5f);
-            rrt.sizeDelta = isBarcode ? new Vector2(460, 170) : new Vector2(320, 240);
+            rrt.sizeDelta = isBarcode ? new Vector2(360, 140) : new Vector2(260, 200);
             if (isBarcode)
             {
                 var scanLine = PriceHawkUI.Panel(rrt, "ScanLine", PriceHawkTheme.Accent).rectTransform;
@@ -115,7 +115,7 @@ namespace PriceHawk
             {
                 if (!scanBusy) LookupBarcode();
             }, PriceHawkTheme.Ink, PriceHawkTheme.Cream, 48, 14);
-            PriceHawkUI.SetLayout(lookupBtn, minW: 120, prefW: 120, minH: 48, prefH: 48);
+            PriceHawkUI.SetLayout(lookupBtn, minW: 100, prefW: 100, minH: 48, prefH: 48, flexW: 0);
 
             // Quick test barcode chips
             var chipRow = PriceHawkUI.HStack(lookupCard, "SampleBarcodes", 6, TextAnchor.MiddleLeft, true);
@@ -356,18 +356,48 @@ namespace PriceHawk
 
         void UpdateScanCameraPreview()
         {
-            if (scanPreviewImage == null || webCamTex == null || !webCamTex.isPlaying) return;
+            if (scanPreviewImage == null || webCamTex == null || !webCamTex.isPlaying || webCamTex.width <= 16) return;
             if (scanPreviewImage.texture != webCamTex)
             {
                 scanPreviewImage.texture = webCamTex;
                 scanPreviewImage.color = Color.white;
             }
 
+            var rt = scanPreviewImage.rectTransform;
+            var parentRt = rt.parent as RectTransform;
             int rot = webCamTex.videoRotationAngle;
-            scanPreviewImage.rectTransform.localEulerAngles = new Vector3(0f, 0f, -rot);
+            rt.localEulerAngles = new Vector3(0f, 0f, -rot);
             scanPreviewImage.uvRect = webCamTex.videoVerticallyMirrored
                 ? new Rect(0f, 1f, 1f, -1f)
                 : new Rect(0f, 0f, 1f, 1f);
+
+            if (parentRt != null && parentRt.rect.width > 10f && parentRt.rect.height > 10f)
+            {
+                float pw = parentRt.rect.width;
+                float ph = parentRt.rect.height;
+                float texAspect = (float)webCamTex.width / Mathf.Max(1, webCamTex.height);
+                bool swapped = (rot == 90 || rot == 270);
+
+                float localW, localH;
+                if (swapped)
+                {
+                    localW = ph;
+                    localH = localW / texAspect;
+                    if (localH < pw) { localH = pw; localW = localH * texAspect; }
+                }
+                else
+                {
+                    localW = pw;
+                    localH = localW / texAspect;
+                    if (localH < ph) { localH = ph; localW = localH * texAspect; }
+                }
+
+                rt.anchorMin = new Vector2(0.5f, 0.5f);
+                rt.anchorMax = new Vector2(0.5f, 0.5f);
+                rt.pivot = new Vector2(0.5f, 0.5f);
+                rt.anchoredPosition = Vector2.zero;
+                rt.sizeDelta = new Vector2(localW, localH);
+            }
         }
 
         void StopScanCamera()
