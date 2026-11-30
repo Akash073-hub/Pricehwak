@@ -13,7 +13,7 @@ namespace PriceHawk
     /// </summary>
     public static class PriceHawkBarcodeService
     {
-        const string GeminiModel = "gemini-2.5-flash";
+        const string GeminiModel = "gemini-3.8-flash";
 
         [Serializable]
         class UpcItem

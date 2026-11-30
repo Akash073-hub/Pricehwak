@@ -2,7 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { PRODUCTS, type Product } from './Data';
 
 const GEMINI_KEY_STORAGE = 'pricehawk:gemini_api_key';
-const GEMINI_MODEL = 'gemini-2.5-flash';
+const GEMINI_MODEL = 'gemini-3.8-flash';
 
 export type RealScanAnalysis = {
   name: string;
