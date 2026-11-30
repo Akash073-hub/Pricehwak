@@ -2,6 +2,9 @@ using System;
 using System.Collections;
 using UnityEngine;
 using UnityEngine.UI;
+#if UNITY_ANDROID
+using UnityEngine.Android;
+#endif
 
 namespace PriceHawk
 {
@@ -34,9 +37,10 @@ namespace PriceHawk
             }, !isBarcode ? PriceHawkTheme.Accent : PriceHawkTheme.Surface2, !isBarcode ? PriceHawkTheme.Cream : PriceHawkTheme.Ink, 40, 13, true);
 
             // Live Camera Viewfinder Card
-            var camCard = PriceHawkUI.Card(body, "CameraCard", 16, 12);
+            var camCard = PriceHawkUI.Card(body, "CameraCard", 14, 12);
             var camFrame = PriceHawkUI.Panel(camCard, "CameraFrame", PriceHawkTheme.Ink, PriceHawkUI.CardSprite);
-            PriceHawkUI.SetLayout(camFrame, minH: 340, prefH: 340);
+            camFrame.gameObject.AddComponent<RectMask2D>();
+            PriceHawkUI.SetLayout(camFrame, minH: 440, prefH: 440);
 
             var camPreviewGo = new GameObject("CameraPreview", typeof(RectTransform), typeof(RawImage));
             camPreviewGo.transform.SetParent(camFrame.transform, false);
@@ -48,6 +52,7 @@ namespace PriceHawk
             {
                 scanPreviewImage.texture = webCamTex;
                 scanPreviewImage.color = Color.white;
+                UpdateScanCameraPreview();
             }
             else
             {
@@ -90,33 +95,33 @@ namespace PriceHawk
                 {
                     StartCoroutine(StartScanCameraCoroutine());
                 }
-            }, PriceHawkTheme.Surface2, PriceHawkTheme.Ink, 44, 14, false, PriceHawkTheme.Border);
+            }, PriceHawkTheme.Surface2, PriceHawkTheme.Ink, 50, 14, false, PriceHawkTheme.Border);
 
-            PriceHawkUI.ActionButton(camBtnRow, isBarcode ? "Snap & Read Barcode" : "Snap & Identify", () =>
+            PriceHawkUI.ActionButton(camBtnRow, isBarcode ? "Snap Barcode" : "Snap Object", () =>
             {
                 CaptureAndAnalyzeFrame();
-            }, PriceHawkTheme.Accent, PriceHawkTheme.Cream, 44, 14);
+            }, PriceHawkTheme.Accent, PriceHawkTheme.Cream, 50, 14);
 
             // Manual Barcode Entry Card
-            var lookupCard = PriceHawkUI.Card(body, "BarcodeLookupCard", 20, 12);
+            var lookupCard = PriceHawkUI.Card(body, "BarcodeLookupCard", 18, 12);
             PriceHawkUI.Label(lookupCard, "Manual Barcode Lookup (EAN / UPC)", 16, PriceHawkTheme.Ink, FontStyle.Bold);
             PriceHawkUI.Label(lookupCard, "Checks your tracked catalog, custom backend (if set), UPCitemdb, and Gemini AI.", 12, PriceHawkTheme.Muted);
 
-            var inputRow = PriceHawkUI.HStack(lookupCard, "BarcodeInputRow", 10, TextAnchor.MiddleLeft, false);
-            barcodeInput = PriceHawkUI.Input(inputRow, "Enter barcode digits (e.g. 0195949048326)", draftBarcode, InputField.ContentType.IntegerNumber, 46);
-            PriceHawkUI.SetLayout(barcodeInput.transform.parent, flexW: 1, minH: 46, prefH: 46);
+            var inputRow = PriceHawkUI.HStack(lookupCard, "BarcodeInputRow", 8, TextAnchor.MiddleLeft, false);
+            barcodeInput = PriceHawkUI.Input(inputRow, "Barcode digits (e.g. 0195949048326)", draftBarcode, InputField.ContentType.IntegerNumber, 48);
+            PriceHawkUI.SetLayout(barcodeInput.transform.parent, flexW: 1, minH: 48, prefH: 48);
 
             var lookupBtn = PriceHawkUI.ActionButton(inputRow, scanBusy ? "Working..." : "Lookup", () =>
             {
                 if (!scanBusy) LookupBarcode();
-            }, PriceHawkTheme.Ink, PriceHawkTheme.Cream, 46, 14);
-            PriceHawkUI.SetLayout(lookupBtn, minW: 140, prefW: 140, minH: 46, prefH: 46);
+            }, PriceHawkTheme.Ink, PriceHawkTheme.Cream, 48, 14);
+            PriceHawkUI.SetLayout(lookupBtn, minW: 120, prefW: 120, minH: 48, prefH: 48);
 
             // Quick test barcode chips
-            var chipRow = PriceHawkUI.HStack(lookupCard, "SampleBarcodes", 8, TextAnchor.MiddleLeft, true);
-            PriceHawkUI.ActionButton(chipRow, "iPhone 15 Pro Max", () => LookupBarcode("0195949048326"), PriceHawkTheme.Surface2, PriceHawkTheme.Ink, 34, 12, true, PriceHawkTheme.Border);
-            PriceHawkUI.ActionButton(chipRow, "iPhone 15", () => LookupBarcode("0195949035968"), PriceHawkTheme.Surface2, PriceHawkTheme.Ink, 34, 12, true, PriceHawkTheme.Border);
-            PriceHawkUI.ActionButton(chipRow, "Sony XM5", () => LookupBarcode("4548736132566"), PriceHawkTheme.Surface2, PriceHawkTheme.Ink, 34, 12, true, PriceHawkTheme.Border);
+            var chipRow = PriceHawkUI.HStack(lookupCard, "SampleBarcodes", 6, TextAnchor.MiddleLeft, true);
+            PriceHawkUI.ActionButton(chipRow, "15 Pro Max", () => LookupBarcode("0195949048326"), PriceHawkTheme.Surface2, PriceHawkTheme.Ink, 36, 12, true, PriceHawkTheme.Border);
+            PriceHawkUI.ActionButton(chipRow, "iPhone 15", () => LookupBarcode("0195949035968"), PriceHawkTheme.Surface2, PriceHawkTheme.Ink, 36, 12, true, PriceHawkTheme.Border);
+            PriceHawkUI.ActionButton(chipRow, "Sony XM5", () => LookupBarcode("4548736132566"), PriceHawkTheme.Surface2, PriceHawkTheme.Ink, 36, 12, true, PriceHawkTheme.Border);
 
             // Status / Error Feedback
             if (scanBusy && !string.IsNullOrEmpty(scanStatusMsg))
@@ -285,6 +290,24 @@ namespace PriceHawk
 
         IEnumerator StartScanCameraCoroutine()
         {
+#if UNITY_ANDROID && !UNITY_EDITOR
+            if (!Permission.HasUserAuthorizedPermission(Permission.Camera))
+            {
+                Permission.RequestUserPermission(Permission.Camera);
+                float wait = 0f;
+                while (!Permission.HasUserAuthorizedPermission(Permission.Camera) && wait < 8f)
+                {
+                    wait += Time.unscaledDeltaTime;
+                    yield return null;
+                }
+            }
+            if (!Permission.HasUserAuthorizedPermission(Permission.Camera))
+            {
+                scanErrorMsg = "Android camera permission is required. Allow Camera in app settings or use manual barcode lookup below.";
+                Render();
+                yield break;
+            }
+#else
             if (!Application.HasUserAuthorization(UserAuthorization.WebCam))
             {
                 yield return Application.RequestUserAuthorization(UserAuthorization.WebCam);
@@ -296,6 +319,7 @@ namespace PriceHawk
                 Render();
                 yield break;
             }
+#endif
 
             var devices = WebCamTexture.devices;
             if (devices == null || devices.Length == 0)
@@ -318,8 +342,32 @@ namespace PriceHawk
             StopScanCamera();
             webCamTex = new WebCamTexture(chosen, 1280, 720, 30);
             webCamTex.Play();
+
+            float initWait = 0f;
+            while (webCamTex != null && webCamTex.width <= 16 && initWait < 2f)
+            {
+                initWait += Time.unscaledDeltaTime;
+                yield return null;
+            }
+
             scanErrorMsg = "";
             Render();
+        }
+
+        void UpdateScanCameraPreview()
+        {
+            if (scanPreviewImage == null || webCamTex == null || !webCamTex.isPlaying) return;
+            if (scanPreviewImage.texture != webCamTex)
+            {
+                scanPreviewImage.texture = webCamTex;
+                scanPreviewImage.color = Color.white;
+            }
+
+            int rot = webCamTex.videoRotationAngle;
+            scanPreviewImage.rectTransform.localEulerAngles = new Vector3(0f, 0f, -rot);
+            scanPreviewImage.uvRect = webCamTex.videoVerticallyMirrored
+                ? new Rect(0f, 1f, 1f, -1f)
+                : new Rect(0f, 0f, 1f, 1f);
         }
 
         void StopScanCamera()

@@ -159,6 +159,10 @@ namespace PriceHawk
             PlayerPrefs.Save();
         }
 
+        RectTransform safeRoot;
+        Rect lastSafeArea;
+        Vector2Int lastScreenSize;
+
         void Build()
         {
             if (FindSceneObject<Camera>() == null)
@@ -180,10 +184,14 @@ namespace PriceHawk
             var scaler = root.GetComponent<CanvasScaler>();
             scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
             scaler.referenceResolution = new Vector2(900, 1600);
-            scaler.matchWidthOrHeight = 0.5f;
+            scaler.matchWidthOrHeight = 0f;
 
-            var bg = PriceHawkUI.Panel(root.transform, "Background", PriceHawkTheme.Bg).rectTransform;
-            Stretch(bg, 0, 0, 0, 0);
+            var outerBg = PriceHawkUI.Panel(root.transform, "OuterBackground", PriceHawkTheme.Surface).rectTransform;
+            Stretch(outerBg, 0, 0, 0, 0);
+
+            var bg = PriceHawkUI.Panel(outerBg, "Background", PriceHawkTheme.Bg).rectTransform;
+            safeRoot = bg;
+            ApplySafeArea();
 
             // Top Header
             var header = PriceHawkUI.Panel(bg, "Header", PriceHawkTheme.Surface).rectTransform;
@@ -292,22 +300,23 @@ namespace PriceHawk
                 headerStatus.color = hitAlertCount > 0 ? PriceHawkTheme.Accent : (dropsToday > 0 ? PriceHawkTheme.Green : PriceHawkTheme.Muted);
             }
 
-            var row = PriceHawkUI.HStack(navBar, "NavRow", 8, TextAnchor.MiddleCenter, true);
-            Stretch(row, 16, 10, 16, 10);
+            var row = PriceHawkUI.HStack(navBar, "NavRow", 6, TextAnchor.MiddleCenter, true);
+            Stretch(row, 10, 8, 10, 8);
 
             string[] tabs = { "Dashboard", "Scan", "Product View", "Price Alerts", "Spend Lens" };
+            string[] shortLabels = { "Home", "Scan", "Product", "Alerts", "Spend" };
 
             for (int i = 0; i < tabs.Length; i++)
             {
                 string t = tabs[i];
                 bool isActive = tab == t;
-                string label = t == "Price Alerts" && hitAlertCount > 0 ? "Price Alerts (" + hitAlertCount + ")" : t;
+                string label = t == "Price Alerts" && hitAlertCount > 0 ? "Alerts (" + hitAlertCount + ")" : shortLabels[i];
 
                 var btn = PriceHawkUI.ActionButton(row, label, () => Show(t),
                     isActive ? PriceHawkTheme.AccentDim : PriceHawkTheme.Surface,
                     isActive ? PriceHawkTheme.Ink : PriceHawkTheme.Muted,
-                    56, 14, false);
-                PriceHawkUI.SetLayout(btn, minH: 56, prefH: 56);
+                    64, 13, false);
+                PriceHawkUI.SetLayout(btn, minH: 64, prefH: 64);
 
                 if (isActive)
                 {
@@ -321,6 +330,41 @@ namespace PriceHawk
             }
         }
 
+        void Update()
+        {
+            if (Screen.safeArea != lastSafeArea || Screen.width != lastScreenSize.x || Screen.height != lastScreenSize.y)
+                ApplySafeArea();
+
+            if (tab == "Scan")
+                UpdateScanCameraPreview();
+        }
+
+        void ApplySafeArea()
+        {
+            if (safeRoot == null) return;
+            Rect sa = Screen.safeArea;
+            lastSafeArea = sa;
+            lastScreenSize = new Vector2Int(Screen.width, Screen.height);
+
+            if (Screen.width <= 0 || Screen.height <= 0)
+            {
+                Stretch(safeRoot, 0, 0, 0, 0);
+                return;
+            }
+
+            Vector2 min = sa.position;
+            Vector2 max = sa.position + sa.size;
+            min.x /= Screen.width;
+            min.y /= Screen.height;
+            max.x /= Screen.width;
+            max.y /= Screen.height;
+
+            safeRoot.anchorMin = min;
+            safeRoot.anchorMax = max;
+            safeRoot.offsetMin = Vector2.zero;
+            safeRoot.offsetMax = Vector2.zero;
+        }
+
         void Show(string t)
         {
             SyncDraftInputs();
@@ -328,6 +372,8 @@ namespace PriceHawk
             tab = t;
             Render();
             if (mainScroll != null) mainScroll.verticalNormalizedPosition = 1f;
+            if (t == "Scan" && (webCamTex == null || !webCamTex.isPlaying))
+                StartCoroutine(StartScanCameraCoroutine());
         }
 
         void OnDestroy()
