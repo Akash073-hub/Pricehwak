@@ -36,6 +36,8 @@
 	</dict>
 	<key>NSCameraUsageDescription</key>
 	<string>PriceHawk uses your camera to scan objects and barcodes to show live prices, lows, and highs.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>PriceHawk accesses your photos so you can upload product images for live price analysis.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string></string>
 	<key>RCTNewArchEnabled</key>

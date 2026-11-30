@@ -71,7 +71,7 @@ function IOSBarcodeCamera({
       style={StyleSheet.absoluteFill}
       device={device}
       isActive={isActive}
-      torchMode={torch && device.hasTorch ? 'on' : 'off'}
+      torchMode={device.hasTorch ? (torch ? 'on' : 'off') : undefined}
       outputs={[objectOutput]}
     />
   );
@@ -176,7 +176,7 @@ export default function ARScanScreen({ navigation }: { navigation: any }) {
         includeBase64: true,
         maxWidth: 1280,
         maxHeight: 1280,
-        quality: 0.75,
+        quality: 0.8,
         selectionLimit: 1,
       });
       if (picked.didCancel) {
@@ -257,7 +257,7 @@ export default function ARScanScreen({ navigation }: { navigation: any }) {
           <IOSBarcodeCamera
             cameraRef={cameraRef}
             device={device}
-            isActive={isFocused && !result && !busyLabel}
+            isActive={isFocused && !result && !previewUri}
             torch={torch}
             onBarcode={(code) => handleBarcodeLookup(code)}
           />
@@ -266,8 +266,8 @@ export default function ARScanScreen({ navigation }: { navigation: any }) {
             ref={cameraRef}
             style={StyleSheet.absoluteFill}
             device={device}
-            isActive={isFocused && !result && !busyLabel}
-            torchMode={torch && device.hasTorch ? 'on' : 'off'}
+            isActive={isFocused && !result && !previewUri}
+            torchMode={device.hasTorch ? (torch ? 'on' : 'off') : undefined}
             outputs={[photoOutput]}
           />
         )
