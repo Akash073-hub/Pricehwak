@@ -2,7 +2,7 @@
 using System.IO;
 using UnityEditor;
 using UnityEditor.SceneManagement;
-using UnityEngine.SceneManagement;
+using UnityEngine;
 
 /// <summary>Creates and registers the empty scene needed to run/build the auto-bootstrapped app.</summary>
 [InitializeOnLoad]
