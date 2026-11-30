@@ -24,10 +24,12 @@ namespace PriceHawk
         public float rating;
         public bool watchlisted;
         public string barcode;
+        public string amazonUrl;
+        public string flipkartUrl;
 
         public Product() { }
 
-        public Product(string id, string name, string subtitle, string category, int original, int price, int lowestEver, int highestEver, int todayDrop, float rating, bool watchlisted = false, int amazonPrice = 0, int flipkartPrice = 0, int cromaPrice = 0, int applePrice = 0, string barcode = "")
+        public Product(string id, string name, string subtitle, string category, int original, int price, int lowestEver, int highestEver, int todayDrop, float rating, bool watchlisted = false, int amazonPrice = 0, int flipkartPrice = 0, int cromaPrice = 0, int applePrice = 0, string barcode = "", string amazonUrl = "", string flipkartUrl = "")
         {
             this.id = id;
             this.name = name;
@@ -45,6 +47,10 @@ namespace PriceHawk
             this.cromaPrice = cromaPrice > 0 ? cromaPrice : Mathf.RoundToInt(price * 1.036f / 100f) * 100;
             this.applePrice = applePrice > 0 ? applePrice : original;
             this.barcode = barcode ?? "";
+            string q = Uri.EscapeDataString(name);
+            this.amazonUrl = !string.IsNullOrEmpty(amazonUrl) ? amazonUrl : "https://www.amazon.in/s?k=" + q;
+            this.flipkartUrl = !string.IsNullOrEmpty(flipkartUrl) ? flipkartUrl : "https://www.flipkart.com/search?q=" + q;
+            SyncBestPrice();
         }
 
         public int DiscountPercent => original > 0 ? Mathf.RoundToInt((original - price) * 100f / original) : 0;
@@ -54,17 +60,14 @@ namespace PriceHawk
         {
             get
             {
-                int min = Mathf.Min(Mathf.Min(amazonPrice, flipkartPrice), Mathf.Min(cromaPrice, applePrice));
-                if (amazonPrice == min) return "Amazon";
-                if (flipkartPrice == min) return "Flipkart";
-                if (cromaPrice == min) return "Croma";
-                return "Apple";
+                if (amazonPrice <= flipkartPrice) return "Amazon";
+                return "Flipkart";
             }
         }
 
         public void SyncBestPrice()
         {
-            price = Mathf.Min(Mathf.Min(amazonPrice, flipkartPrice), Mathf.Min(cromaPrice, applePrice));
+            price = Mathf.Min(amazonPrice, flipkartPrice);
             if (price < lowestEver || lowestEver <= 0) lowestEver = price;
             if (price > highestEver) highestEver = price;
         }
@@ -128,6 +131,8 @@ namespace PriceHawk
         public string category;
         public string barcode;
         public int currentPrice;
+        public int amazonPrice;
+        public int flipkartPrice;
         public int lowPrice;
         public int highPrice;
         public int launchPrice;
@@ -137,6 +142,41 @@ namespace PriceHawk
         public string confidence;
         public string source;
         public string matchedProductId;
+    }
+
+    public static class PriceHawkEnv
+    {
+        static Dictionary<string, string> cache;
+
+        public static string Get(string key, string fallback = "")
+        {
+            if (cache == null) Load();
+            string val;
+            if (cache != null && cache.TryGetValue(key, out val) && !string.IsNullOrEmpty(val))
+                return val;
+
+            string envVal = Environment.GetEnvironmentVariable(key);
+            return !string.IsNullOrEmpty(envVal) ? envVal.Trim() : fallback;
+        }
+
+        static void Load()
+        {
+            cache = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            var asset = Resources.Load<TextAsset>("pricehawk.env");
+            if (asset == null || string.IsNullOrEmpty(asset.text)) return;
+
+            string[] lines = asset.text.Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries);
+            for (int i = 0; i < lines.Length; i++)
+            {
+                string line = lines[i].Trim();
+                if (line.Length == 0 || line.StartsWith("#")) continue;
+                int eq = line.IndexOf('=');
+                if (eq <= 0) continue;
+                string k = line.Substring(0, eq).Trim();
+                string v = line.Substring(eq + 1).Trim().Trim('"').Trim('\'');
+                cache[k] = v;
+            }
+        }
     }
 
     public static class PriceHawkTheme
@@ -189,15 +229,14 @@ namespace PriceHawk
         {
             return new List<Product>
             {
-                new Product("15pm", "iPhone 15 Pro Max", "256GB, Natural Titanium", "Phones", 159900, 134900, 131900, 159900, 3000, 4.8f, true, 134900, 136400, 138900, 159900, "0195949048326"),
-                new Product("15p", "iPhone 15 Pro", "128GB, Blue Titanium", "Phones", 134900, 119900, 115900, 134900, 0, 4.7f, false, 121400, 119900, 122900, 134900, "0195949019272"),
-                new Product("15pl", "iPhone 15 Plus", "128GB, Midnight", "Phones", 89900, 79900, 76900, 89900, 0, 4.6f, false, 79900, 80900, 81900, 89900, "0195949037511"),
-                new Product("15", "iPhone 15", "128GB, Pink", "Phones", 79900, 69900, 65900, 79900, 2000, 4.7f, true, 69900, 70500, 71900, 79900, "0195949035968"),
-                new Product("14", "iPhone 14", "128GB, Starlight", "Phones", 69900, 59900, 56900, 69900, 0, 4.5f, false, 60900, 59900, 61400, 69900, "0194253408727"),
-                new Product("13", "iPhone 13", "128GB, Midnight", "Phones", 59900, 49900, 47900, 59900, 1500, 4.6f, false, 49900, 50900, 51900, 59900, "0194252705391"),
-                new Product("mba", "MacBook Air M3", "13\", 8GB / 256GB", "Laptops", 114900, 99900, 96900, 114900, 0, 4.9f, true, 99900, 101900, 102900, 114900, "0195949112737"),
-                new Product("app2", "AirPods Pro (2nd Gen)", "USB-C MagSafe Case", "Audio", 24900, 19900, 18490, 24900, 0, 4.8f, false, 19900, 20400, 20900, 24900, "0195949052484"),
-                new Product("xm5", "Sony WH-1000XM5", "Wireless ANC Headphones", "Audio", 34990, 24990, 22990, 34990, 0, 4.7f, false, 24990, 25490, 25990, 29990, "4548736132566")
+                new Product("ip16", "Apple iPhone 16 (128 GB)", "Ultramarine • A18 Chip", "Phones", 79900, 69999, 66999, 79900, 2901, 4.7f, true, 70900, 69999, 72900, 79900, "0195949822902", "https://www.amazon.in/dp/B0DGJ7TGDR", "https://www.flipkart.com/apple-iphone-16-ultramarine-128-gb/p/itm6c7c8e9a9c287"),
+                new Product("ip15", "Apple iPhone 15 (128 GB)", "Black • Dynamic Island", "Phones", 69900, 58999, 54999, 69900, 2000, 4.6f, true, 59900, 58999, 61900, 69900, "0195949035968", "https://www.amazon.in/dp/B0CHX1W1XY", "https://www.flipkart.com/apple-iphone-15-black-128-gb/p/itm6ac6485515ae4"),
+                new Product("s24u", "Samsung Galaxy S24 Ultra 5G", "12GB / 256GB • Titanium Gray", "Phones", 134999, 99999, 96999, 134999, 4000, 4.7f, true, 99999, 102999, 104999, 134999, "8806095306889", "https://www.amazon.in/dp/B0CS5XW6TN", "https://www.flipkart.com/samsung-galaxy-s24-ultra-5g-titanium-gray-256-gb/p/itm12ef5ea0212ed"),
+                new Product("op13r", "OnePlus 13R 5G", "12GB / 256GB • Nebula Noir", "Phones", 44999, 42999, 39999, 44999, 1000, 4.5f, false, 42999, 43490, 43999, 44999, "6921815628026", "https://www.amazon.in/dp/B0DPS62DYH", "https://www.flipkart.com/search?q=OnePlus+13R+5G"),
+                new Product("mba-m3", "Apple MacBook Air M3 (13\")", "16GB / 256GB • Midnight", "Laptops", 114900, 99990, 94990, 114900, 3000, 4.8f, true, 99990, 101990, 104900, 114900, "0195949112737", "https://www.amazon.in/dp/B0CX23V2ZK", "https://www.flipkart.com/search?q=MacBook+Air+M3+13+inch"),
+                new Product("app2", "Apple AirPods Pro (2nd Gen)", "USB-C MagSafe Case • ANC", "Audio", 24900, 18990, 17990, 24900, 1500, 4.7f, false, 18990, 19490, 20900, 24900, "0195949052484", "https://www.amazon.in/dp/B0CHWRXH8B", "https://www.flipkart.com/apple-airpods-pro-2nd-generation-magsafe-case-usb-c-bluetooth/p/itm60c8f5a308352"),
+                new Product("xm5", "Sony WH-1000XM5 ANC", "Wireless Over-Ear • 30h Battery", "Audio", 34990, 26990, 24990, 34990, 2000, 4.6f, false, 26990, 27490, 28990, 34990, "4548736132566", "https://www.amazon.in/dp/B09XS7JWHH", "https://www.flipkart.com/sony-wh-1000xm5-bluetooth/p/itm3f56e57b5d0f2"),
+                new Product("ip15pm", "Apple iPhone 15 Pro Max", "256GB • Natural Titanium", "Phones", 159900, 134900, 131900, 159900, 3000, 4.8f, false, 134900, 136900, 138900, 159900, "0195949048326", "https://www.amazon.in/s?k=iPhone+15+Pro+Max+256GB", "https://www.flipkart.com/search?q=iPhone+15+Pro+Max+256GB")
             };
         }
 
@@ -208,8 +247,8 @@ namespace PriceHawk
                 new PriceAlert
                 {
                     id = "a-default-15",
-                    productId = "15",
-                    target = 67900,
+                    productId = "ip15",
+                    target = 56999,
                     email = "student@campus.edu",
                     triggered = false,
                     createdAt = DateTime.Now.ToString("MMM dd")

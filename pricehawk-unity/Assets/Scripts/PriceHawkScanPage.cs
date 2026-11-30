@@ -12,43 +12,37 @@ namespace PriceHawk
     {
         void RenderScan()
         {
-            // Header + Mode Switcher
-            var headerCard = PriceHawkUI.Card(body, "ScanHeaderCard", 20, 12);
-            var titleRow = PriceHawkUI.HStack(headerCard, "ScanTitleRow", 10, TextAnchor.MiddleLeft, false);
-            var titleCol = PriceHawkUI.VStack(titleRow, "ScanTitleCol", 2);
-            PriceHawkUI.SetLayout(titleCol, flexW: 1);
-            PriceHawkUI.Label(titleCol, "Barcode & AR Scanner", 22, PriceHawkTheme.Ink, FontStyle.Bold);
-            PriceHawkUI.Label(titleCol, "Scan barcodes, snap products, and fetch live backend prices", 13, PriceHawkTheme.Muted);
-
-            var modeRow = PriceHawkUI.HStack(headerCard, "ScanModeRow", 8, TextAnchor.MiddleLeft, true);
             bool isBarcode = scanMode == "barcode";
-            PriceHawkUI.ActionButton(modeRow, "Barcode", () =>
+            bool camRunning = webCamTex != null && webCamTex.isPlaying;
+
+            // Clean Mode Switcher
+            var modeRow = PriceHawkUI.HStack(body, "ScanModeRow", 8, TextAnchor.MiddleLeft, true);
+            PriceHawkUI.ActionButton(modeRow, "QR / Barcode", () =>
             {
                 scanMode = "barcode";
                 scanErrorMsg = "";
                 Render();
-            }, isBarcode ? PriceHawkTheme.Accent : PriceHawkTheme.Surface2, isBarcode ? PriceHawkTheme.Cream : PriceHawkTheme.Ink, 40, 13, true);
+            }, isBarcode ? PriceHawkTheme.Accent : PriceHawkTheme.Surface, isBarcode ? PriceHawkTheme.Cream : PriceHawkTheme.Ink, 44, 14, true, isBarcode ? (Color?)null : PriceHawkTheme.Border);
 
-            PriceHawkUI.ActionButton(modeRow, "AR Object", () =>
+            PriceHawkUI.ActionButton(modeRow, "Product Photo", () =>
             {
                 scanMode = "ar";
                 scanErrorMsg = "";
                 Render();
-            }, !isBarcode ? PriceHawkTheme.Accent : PriceHawkTheme.Surface2, !isBarcode ? PriceHawkTheme.Cream : PriceHawkTheme.Ink, 40, 13, true);
+            }, !isBarcode ? PriceHawkTheme.Accent : PriceHawkTheme.Surface, !isBarcode ? PriceHawkTheme.Cream : PriceHawkTheme.Ink, 44, 14, true, !isBarcode ? (Color?)null : PriceHawkTheme.Border);
 
             // Live Camera Viewfinder Card
-            var camCard = PriceHawkUI.Card(body, "CameraCard", 12, 10);
+            var camCard = PriceHawkUI.Card(body, "CameraCard", 12, 12);
             var camFrame = PriceHawkUI.Panel(camCard, "CameraFrame", PriceHawkTheme.Ink, PriceHawkUI.CardSprite);
             camFrame.gameObject.AddComponent<RectMask2D>();
-            PriceHawkUI.SetLayout(camFrame, minH: 300, prefH: 300);
+            PriceHawkUI.SetLayout(camFrame, minH: 350, prefH: 350);
 
             var camPreviewGo = new GameObject("CameraPreview", typeof(RectTransform), typeof(RawImage));
             camPreviewGo.transform.SetParent(camFrame.transform, false);
             scanPreviewImage = camPreviewGo.GetComponent<RawImage>();
-            var camRt = scanPreviewImage.rectTransform;
-            Stretch(camRt, 0, 0, 0, 0);
+            Stretch(scanPreviewImage.rectTransform, 0, 0, 0, 0);
 
-            if (webCamTex != null && webCamTex.isPlaying)
+            if (camRunning)
             {
                 scanPreviewImage.texture = webCamTex;
                 scanPreviewImage.color = Color.white;
@@ -58,33 +52,42 @@ namespace PriceHawk
             {
                 scanPreviewImage.color = new Color(0.11f, 0.10f, 0.09f, 1f);
                 var placeholder = PriceHawkUI.VStack(camFrame.transform, "CamPlaceholder", 6);
-                var prt = placeholder;
-                prt.anchorMin = new Vector2(0.1f, 0.25f);
-                prt.anchorMax = new Vector2(0.9f, 0.75f);
-                prt.offsetMin = Vector2.zero;
-                prt.offsetMax = Vector2.zero;
-                PriceHawkUI.Label(placeholder, "Camera Preview Off", 17, PriceHawkTheme.Cream, FontStyle.Bold, TextAnchor.MiddleCenter);
-                PriceHawkUI.Label(placeholder, "Tap Start Camera to scan live, or enter any barcode below.", 13, new Color(0.85f, 0.82f, 0.78f, 0.9f), FontStyle.Normal, TextAnchor.MiddleCenter);
+                placeholder.anchorMin = new Vector2(0.1f, 0.3f);
+                placeholder.anchorMax = new Vector2(0.9f, 0.7f);
+                placeholder.offsetMin = Vector2.zero;
+                placeholder.offsetMax = Vector2.zero;
+                PriceHawkUI.Label(placeholder, "Camera Ready", 18, PriceHawkTheme.Cream, FontStyle.Bold, TextAnchor.MiddleCenter);
+                PriceHawkUI.Label(placeholder, "Tap Start Camera to scan any QR code, barcode, or product", 13, new Color(0.86f, 0.84f, 0.80f, 0.9f), FontStyle.Normal, TextAnchor.MiddleCenter);
             }
 
             // Reticle overlay
-            var reticle = PriceHawkUI.Panel(camFrame.transform, "Reticle", new Color(0.784f, 0.294f, 0.192f, 0.14f), PriceHawkUI.ButtonSprite);
+            var reticle = PriceHawkUI.Panel(camFrame.transform, "Reticle", new Color(0.784f, 0.294f, 0.192f, 0.12f), PriceHawkUI.ButtonSprite);
             var rrt = reticle.rectTransform;
             rrt.anchorMin = new Vector2(0.5f, 0.5f);
             rrt.anchorMax = new Vector2(0.5f, 0.5f);
             rrt.pivot = new Vector2(0.5f, 0.5f);
-            rrt.sizeDelta = isBarcode ? new Vector2(360, 140) : new Vector2(260, 200);
+            rrt.sizeDelta = isBarcode ? new Vector2(340, 150) : new Vector2(260, 220);
             if (isBarcode)
             {
                 var scanLine = PriceHawkUI.Panel(rrt, "ScanLine", PriceHawkTheme.Accent).rectTransform;
-                scanLine.anchorMin = new Vector2(0.06f, 0.5f);
-                scanLine.anchorMax = new Vector2(0.94f, 0.5f);
+                scanLine.anchorMin = new Vector2(0.08f, 0.5f);
+                scanLine.anchorMax = new Vector2(0.92f, 0.5f);
                 scanLine.sizeDelta = new Vector2(0, 3);
             }
 
-            var camBtnRow = PriceHawkUI.HStack(camCard, "CamBtnRow", 10, TextAnchor.MiddleLeft, true);
-            bool camRunning = webCamTex != null && webCamTex.isPlaying;
-            PriceHawkUI.ActionButton(camBtnRow, camRunning ? "Stop Camera" : "Start Camera", () =>
+            // Primary Scan Action Button
+            PriceHawkUI.ActionButton(camCard,
+                scanBusy ? "Scanning..." : (isBarcode ? "Scan QR / Barcode" : "Scan Product"),
+                () =>
+                {
+                    if (!camRunning)
+                        StartCoroutine(StartScanCameraCoroutine());
+                    else
+                        CaptureAndAnalyzeFrame();
+                },
+                PriceHawkTheme.Accent, PriceHawkTheme.Cream, 54, 16);
+
+            PriceHawkUI.ActionButton(camCard, camRunning ? "Pause Camera" : "Start Camera", () =>
             {
                 if (camRunning)
                 {
@@ -95,43 +98,17 @@ namespace PriceHawk
                 {
                     StartCoroutine(StartScanCameraCoroutine());
                 }
-            }, PriceHawkTheme.Surface2, PriceHawkTheme.Ink, 50, 14, false, PriceHawkTheme.Border);
-
-            PriceHawkUI.ActionButton(camBtnRow, isBarcode ? "Snap Barcode" : "Snap Object", () =>
-            {
-                CaptureAndAnalyzeFrame();
-            }, PriceHawkTheme.Accent, PriceHawkTheme.Cream, 50, 14);
-
-            // Manual Barcode Entry Card
-            var lookupCard = PriceHawkUI.Card(body, "BarcodeLookupCard", 18, 12);
-            PriceHawkUI.Label(lookupCard, "Manual Barcode Lookup (EAN / UPC)", 16, PriceHawkTheme.Ink, FontStyle.Bold);
-            PriceHawkUI.Label(lookupCard, "Checks your tracked catalog, custom backend (if set), UPCitemdb, and Gemini AI.", 12, PriceHawkTheme.Muted);
-
-            var inputRow = PriceHawkUI.HStack(lookupCard, "BarcodeInputRow", 8, TextAnchor.MiddleLeft, false);
-            barcodeInput = PriceHawkUI.Input(inputRow, "Barcode digits (e.g. 0195949048326)", draftBarcode, InputField.ContentType.IntegerNumber, 48);
-            PriceHawkUI.SetLayout(barcodeInput.transform.parent, flexW: 1, minH: 48, prefH: 48);
-
-            var lookupBtn = PriceHawkUI.ActionButton(inputRow, scanBusy ? "Working..." : "Lookup", () =>
-            {
-                if (!scanBusy) LookupBarcode();
-            }, PriceHawkTheme.Ink, PriceHawkTheme.Cream, 48, 14);
-            PriceHawkUI.SetLayout(lookupBtn, minW: 100, prefW: 100, minH: 48, prefH: 48, flexW: 0);
-
-            // Quick test barcode chips
-            var chipRow = PriceHawkUI.HStack(lookupCard, "SampleBarcodes", 6, TextAnchor.MiddleLeft, true);
-            PriceHawkUI.ActionButton(chipRow, "15 Pro Max", () => LookupBarcode("0195949048326"), PriceHawkTheme.Surface2, PriceHawkTheme.Ink, 36, 12, true, PriceHawkTheme.Border);
-            PriceHawkUI.ActionButton(chipRow, "iPhone 15", () => LookupBarcode("0195949035968"), PriceHawkTheme.Surface2, PriceHawkTheme.Ink, 36, 12, true, PriceHawkTheme.Border);
-            PriceHawkUI.ActionButton(chipRow, "Sony XM5", () => LookupBarcode("4548736132566"), PriceHawkTheme.Surface2, PriceHawkTheme.Ink, 36, 12, true, PriceHawkTheme.Border);
+            }, PriceHawkTheme.Surface2, PriceHawkTheme.Ink, 40, 13, false, PriceHawkTheme.Border);
 
             // Status / Error Feedback
             if (scanBusy && !string.IsNullOrEmpty(scanStatusMsg))
             {
-                var busyWell = PriceHawkUI.Well(body, "ScanBusyWell", 16, 6, PriceHawkTheme.AccentDim);
-                PriceHawkUI.Label(busyWell, scanStatusMsg, 14, PriceHawkTheme.Accent, FontStyle.Bold);
+                var busyWell = PriceHawkUI.Well(body, "ScanBusyWell", 14, 4, PriceHawkTheme.AccentDim);
+                PriceHawkUI.Label(busyWell, scanStatusMsg, 14, PriceHawkTheme.Accent, FontStyle.Bold, TextAnchor.MiddleCenter);
             }
             else if (!string.IsNullOrEmpty(scanErrorMsg))
             {
-                var errWell = PriceHawkUI.Well(body, "ScanErrWell", 16, 6, PriceHawkTheme.WarnDim);
+                var errWell = PriceHawkUI.Well(body, "ScanErrWell", 14, 4, PriceHawkTheme.WarnDim);
                 PriceHawkUI.Label(errWell, scanErrorMsg, 13, PriceHawkTheme.Warn, FontStyle.Bold);
             }
 
@@ -141,67 +118,64 @@ namespace PriceHawk
                 RenderScanResultCard(lastScanResult);
             }
 
-            // Backend & AI Configuration Card
-            var cfgCard = PriceHawkUI.Card(body, "BackendConfigCard", 20, 10);
-            PriceHawkUI.Label(cfgCard, "Backend & AI Configuration", 16, PriceHawkTheme.Ink, FontStyle.Bold);
-            PriceHawkUI.Label(cfgCard, "UPCitemdb works without a key. Add a Gemini API key for live camera barcode/object reading and INR pricing, or point to your own backend URL.", 12, PriceHawkTheme.Muted);
+            // Simple Manual Barcode Entry
+            var lookupCard = PriceHawkUI.Card(body, "BarcodeLookupCard", 16, 10);
+            PriceHawkUI.Label(lookupCard, "Or enter barcode manually", 15, PriceHawkTheme.Ink, FontStyle.Bold);
 
-            geminiKeyInput = PriceHawkUI.Input(cfgCard, "Gemini API Key (optional, saved locally)", draftGeminiKey, InputField.ContentType.Password, 44);
-            backendUrlInput = PriceHawkUI.Input(cfgCard, "Custom Backend URL (optional, e.g. http://localhost:3000)", draftBackendUrl, InputField.ContentType.Standard, 44);
+            var inputRow = PriceHawkUI.HStack(lookupCard, "BarcodeInputRow", 8, TextAnchor.MiddleLeft, false);
+            barcodeInput = PriceHawkUI.Input(inputRow, "EAN / UPC digits", draftBarcode, InputField.ContentType.IntegerNumber, 46);
+            PriceHawkUI.SetLayout(barcodeInput.transform.parent, flexW: 1, minH: 46, prefH: 46);
 
-            PriceHawkUI.ActionButton(cfgCard, "Save Backend Settings", () =>
+            var lookupBtn = PriceHawkUI.ActionButton(inputRow, scanBusy ? "..." : "Find", () =>
             {
-                SyncDraftInputs();
-                data.geminiApiKey = (draftGeminiKey ?? "").Trim();
-                data.backendBaseUrl = (draftBackendUrl ?? "").Trim();
-                Save();
-                ShowToast("Backend & AI settings saved", PriceHawkTheme.Green);
-                Render();
-            }, PriceHawkTheme.Surface2, PriceHawkTheme.Ink, 42, 13, false, PriceHawkTheme.Border);
+                if (!scanBusy) LookupBarcode();
+            }, PriceHawkTheme.Ink, PriceHawkTheme.Cream, 46, 14);
+            PriceHawkUI.SetLayout(lookupBtn, minW: 88, prefW: 88, minH: 46, prefH: 46, flexW: 0);
+
+            // Quick test chips (real Indian EAN/UPC barcodes)
+            var chipRow = PriceHawkUI.HStack(lookupCard, "SampleBarcodes", 6, TextAnchor.MiddleLeft, true);
+            PriceHawkUI.ActionButton(chipRow, "iPhone 16", () => LookupBarcode("0195949822902"), PriceHawkTheme.Surface2, PriceHawkTheme.Ink, 36, 12, true, PriceHawkTheme.Border);
+            PriceHawkUI.ActionButton(chipRow, "S24 Ultra", () => LookupBarcode("8806095306889"), PriceHawkTheme.Surface2, PriceHawkTheme.Ink, 36, 12, true, PriceHawkTheme.Border);
+            PriceHawkUI.ActionButton(chipRow, "Sony XM5", () => LookupBarcode("4548736132566"), PriceHawkTheme.Surface2, PriceHawkTheme.Ink, 36, 12, true, PriceHawkTheme.Border);
         }
 
         void RenderScanResultCard(BarcodeScanResult res)
         {
-            var card = PriceHawkUI.Card(body, "ScanResultCard", 20, 12, PriceHawkTheme.Surface, PriceHawkTheme.Accent);
-            var topRow = PriceHawkUI.HStack(card, "ResultTopRow", 8, TextAnchor.MiddleLeft, false);
-            var badgeRow = PriceHawkUI.HStack(topRow, "ResultBadges", 6, TextAnchor.MiddleLeft, false);
-            PriceHawkUI.SetLayout(badgeRow, flexW: 1);
+            var card = PriceHawkUI.Card(body, "ScanResultCard", 18, 12, PriceHawkTheme.Surface, PriceHawkTheme.Accent);
 
-            string sourceTag = string.IsNullOrEmpty(res.source) ? "LIVE" : res.source.ToUpperInvariant();
-            PriceHawkUI.Badge(badgeRow, sourceTag, PriceHawkTheme.Cream, PriceHawkTheme.Accent, 11);
+            var badgeRow = PriceHawkUI.HStack(card, "ResultBadges", 6, TextAnchor.MiddleLeft, false);
+            PriceHawkUI.Badge(badgeRow, "BEST ON " + (string.IsNullOrEmpty(res.cheapestStore) ? "AMAZON" : res.cheapestStore.ToUpperInvariant()), PriceHawkTheme.Cream, PriceHawkTheme.Green, 11);
             if (!string.IsNullOrEmpty(res.barcode))
-                PriceHawkUI.Badge(badgeRow, "EAN " + res.barcode, PriceHawkTheme.Ink, PriceHawkTheme.Surface2, 11);
-            if (!string.IsNullOrEmpty(res.confidence))
-                PriceHawkUI.Badge(badgeRow, res.confidence + " confidence", PriceHawkTheme.Green, PriceHawkTheme.GreenDim, 11);
+                PriceHawkUI.Badge(badgeRow, res.barcode, PriceHawkTheme.Ink, PriceHawkTheme.Surface2, 11);
 
-            PriceHawkUI.Label(card, res.name, 20, PriceHawkTheme.Ink, FontStyle.Bold);
-            PriceHawkUI.Label(card, (string.IsNullOrEmpty(res.brand) ? res.category : res.brand + "  •  " + res.category), 13, PriceHawkTheme.Muted);
+            PriceHawkUI.Label(card, res.name, 19, PriceHawkTheme.Ink, FontStyle.Bold);
+            if (!string.IsNullOrEmpty(res.brand))
+                PriceHawkUI.Label(card, res.brand + "  •  " + (string.IsNullOrEmpty(res.category) ? "Electronics" : res.category), 12, PriceHawkTheme.Muted);
 
-            var priceWell = PriceHawkUI.Well(card, "ScanPriceWell", 14, 8, PriceHawkTheme.Surface2);
-            var priceRow = PriceHawkUI.HStack(priceWell, "ScanPriceRow", 12, TextAnchor.MiddleLeft, true);
+            int amz = res.amazonPrice > 0 ? res.amazonPrice : res.currentPrice;
+            int flp = res.flipkartPrice > 0 ? res.flipkartPrice : Mathf.RoundToInt(res.currentPrice * 1.02f / 100f) * 100;
 
-            var curCol = PriceHawkUI.VStack(priceRow, "CurCol", 2);
-            PriceHawkUI.Label(curCol, "CURRENT BEST", 10, PriceHawkTheme.Muted, FontStyle.Bold);
-            PriceHawkUI.Label(curCol, PriceHawkTheme.Inr(res.currentPrice), 22, PriceHawkTheme.Ink, FontStyle.Bold);
+            var storeWell = PriceHawkUI.Well(card, "ScanStoresWell", 14, 8, PriceHawkTheme.Surface2);
+            var priceRow = PriceHawkUI.HStack(storeWell, "ScanPriceRow", 12, TextAnchor.MiddleLeft, true);
 
-            var lowCol = PriceHawkUI.VStack(priceRow, "LowCol", 2);
-            PriceHawkUI.Label(lowCol, "1Y LOW", 10, PriceHawkTheme.Muted, FontStyle.Bold);
-            PriceHawkUI.Label(lowCol, PriceHawkTheme.Inr(res.lowPrice), 16, PriceHawkTheme.Green, FontStyle.Bold);
+            var amzCol = PriceHawkUI.VStack(priceRow, "AmzCol", 2);
+            PriceHawkUI.Label(amzCol, "AMAZON INDIA", 10, PriceHawkTheme.Muted, FontStyle.Bold);
+            PriceHawkUI.Label(amzCol, PriceHawkTheme.Inr(amz), 19, amz <= flp ? PriceHawkTheme.Green : PriceHawkTheme.Ink, FontStyle.Bold);
 
-            var storeCol = PriceHawkUI.VStack(priceRow, "StoreCol", 2);
-            PriceHawkUI.Label(storeCol, "CHEAPEST STORE", 10, PriceHawkTheme.Muted, FontStyle.Bold);
-            PriceHawkUI.Label(storeCol, string.IsNullOrEmpty(res.cheapestStore) ? "Amazon" : res.cheapestStore, 16, PriceHawkTheme.Accent, FontStyle.Bold);
+            var flpCol = PriceHawkUI.VStack(priceRow, "FlpCol", 2);
+            PriceHawkUI.Label(flpCol, "FLIPKART", 10, PriceHawkTheme.Muted, FontStyle.Bold);
+            PriceHawkUI.Label(flpCol, PriceHawkTheme.Inr(flp), 19, flp < amz ? PriceHawkTheme.Green : PriceHawkTheme.Ink, FontStyle.Bold);
 
             if (!string.IsNullOrEmpty(res.verdict))
-                PriceHawkUI.Label(card, "Verdict: " + res.verdict, 13, res.nearLow ? PriceHawkTheme.Green : PriceHawkTheme.Ink, FontStyle.Bold);
+                PriceHawkUI.Label(card, res.verdict, 13, res.nearLow ? PriceHawkTheme.Green : PriceHawkTheme.Ink, FontStyle.Bold);
 
             var actionRow = PriceHawkUI.HStack(card, "ScanActionRow", 10, TextAnchor.MiddleLeft, true);
-            PriceHawkUI.ActionButton(actionRow, "Track & View Product", () =>
+            PriceHawkUI.ActionButton(actionRow, "Compare & Track", () =>
             {
                 Product p = EnsureProductFromScan(res);
                 selectedId = p.id;
                 Show("Product View");
-            }, PriceHawkTheme.Ink, PriceHawkTheme.Cream, 44, 14);
+            }, PriceHawkTheme.Ink, PriceHawkTheme.Cream, 46, 14);
 
             PriceHawkUI.ActionButton(actionRow, "Set Price Alert", () =>
             {
@@ -209,7 +183,7 @@ namespace PriceHawk
                 selectedId = p.id;
                 draftTarget = Mathf.Max(100, Mathf.RoundToInt(p.price * 0.95f / 100f) * 100).ToString();
                 Show("Price Alerts");
-            }, PriceHawkTheme.Accent, PriceHawkTheme.Cream, 44, 14);
+            }, PriceHawkTheme.Accent, PriceHawkTheme.Cream, 46, 14);
         }
 
         Product EnsureProductFromScan(BarcodeScanResult res)
@@ -226,7 +200,9 @@ namespace PriceHawk
             }
 
             string id = "scan-" + Guid.NewGuid().ToString("N").Substring(0, 8);
-            int cur = Mathf.Max(100, res.currentPrice);
+            int amz = res.amazonPrice > 0 ? res.amazonPrice : Mathf.Max(100, res.currentPrice);
+            int flp = res.flipkartPrice > 0 ? res.flipkartPrice : Mathf.RoundToInt(amz * 1.02f / 100f) * 100;
+            int cur = Mathf.Min(amz, flp);
             int orig = Mathf.Max(cur, res.launchPrice > 0 ? res.launchPrice : res.highPrice);
             int low = Mathf.Clamp(res.lowPrice > 0 ? res.lowPrice : cur, 100, cur);
             int high = Mathf.Max(orig, res.highPrice);
@@ -234,7 +210,7 @@ namespace PriceHawk
             var added = new Product(
                 id,
                 res.name,
-                string.IsNullOrEmpty(res.brand) ? "Scanned Item" : res.brand,
+                string.IsNullOrEmpty(res.brand) ? "Scanned Product" : res.brand,
                 string.IsNullOrEmpty(res.category) ? "Electronics" : res.category,
                 orig,
                 cur,
@@ -243,15 +219,15 @@ namespace PriceHawk
                 0,
                 4.6f,
                 true,
-                cur,
-                Mathf.RoundToInt(cur * 1.02f / 100f) * 100,
+                amz,
+                flp,
                 Mathf.RoundToInt(cur * 1.04f / 100f) * 100,
                 orig,
                 res.barcode ?? ""
             );
             products.Insert(0, added);
             Save();
-            ShowToast("Added " + added.name + " to tracked products", PriceHawkTheme.Green);
+            ShowToast("Added " + added.name, PriceHawkTheme.Green);
             return added;
         }
 
@@ -263,13 +239,13 @@ namespace PriceHawk
 
             scanBusy = true;
             scanErrorMsg = "";
-            scanStatusMsg = "Looking up barcode " + PriceHawkBarcodeService.CleanDigits(code) + "...";
+            scanStatusMsg = "Checking Amazon & Flipkart prices...";
             Render();
 
             StartCoroutine(PriceHawkBarcodeService.LookupBarcodeCoroutine(
                 code,
-                data.geminiApiKey,
-                data.backendBaseUrl,
+                "",
+                "",
                 products,
                 res =>
                 {
@@ -303,7 +279,7 @@ namespace PriceHawk
             }
             if (!Permission.HasUserAuthorizedPermission(Permission.Camera))
             {
-                scanErrorMsg = "Android camera permission is required. Allow Camera in app settings or use manual barcode lookup below.";
+                scanErrorMsg = "Allow Camera permission in Android settings to scan QR/barcodes.";
                 Render();
                 yield break;
             }
@@ -315,7 +291,7 @@ namespace PriceHawk
 
             if (!Application.HasUserAuthorization(UserAuthorization.WebCam))
             {
-                scanErrorMsg = "Camera permission denied. Use manual barcode lookup below.";
+                scanErrorMsg = "Camera permission denied. Enter a barcode manually below.";
                 Render();
                 yield break;
             }
@@ -324,7 +300,7 @@ namespace PriceHawk
             var devices = WebCamTexture.devices;
             if (devices == null || devices.Length == 0)
             {
-                scanErrorMsg = "No camera detected on this device. Use manual barcode lookup below.";
+                scanErrorMsg = "No camera detected. Enter a barcode manually below.";
                 Render();
                 yield break;
             }
@@ -415,7 +391,7 @@ namespace PriceHawk
             if (scanBusy) return;
             if (webCamTex == null || !webCamTex.isPlaying || webCamTex.width <= 16)
             {
-                scanErrorMsg = "Start the camera first, or enter a barcode number manually below.";
+                scanErrorMsg = "Camera is starting — please try again in a second.";
                 Render();
                 return;
             }
@@ -429,21 +405,21 @@ namespace PriceHawk
 
             scanBusy = true;
             scanErrorMsg = "";
-            scanStatusMsg = scanMode == "barcode" ? "Reading barcode & fetching live prices..." : "Analyzing object & fetching live prices...";
+            scanStatusMsg = isBarcodeMode() ? "Reading QR / barcode & fetching Amazon/Flipkart prices..." : "Identifying product & checking Amazon/Flipkart prices...";
             Render();
 
             StartCoroutine(PriceHawkBarcodeService.AnalyzeImageCoroutine(
                 jpeg,
                 scanMode,
-                data.geminiApiKey,
-                data.backendBaseUrl,
+                "",
+                "",
                 products,
                 res =>
                 {
                     scanBusy = false;
                     scanStatusMsg = "";
                     lastScanResult = res;
-                    ShowToast("Identified " + res.name, PriceHawkTheme.Green);
+                    ShowToast("Found " + res.name, PriceHawkTheme.Green);
                     Render();
                 },
                 err =>
@@ -453,6 +429,11 @@ namespace PriceHawk
                     scanErrorMsg = err;
                     Render();
                 }));
+        }
+
+        bool isBarcodeMode()
+        {
+            return scanMode == "barcode";
         }
     }
 }

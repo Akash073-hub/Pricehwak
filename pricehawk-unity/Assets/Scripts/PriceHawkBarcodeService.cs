@@ -65,6 +65,8 @@ namespace PriceHawk
             public string category;
             public string barcode;
             public int currentPrice;
+            public int amazonPrice;
+            public int flipkartPrice;
             public int lowPrice;
             public int highPrice;
             public int launchPrice;
@@ -72,6 +74,18 @@ namespace PriceHawk
             public string verdict;
             public bool nearLow;
             public string confidence;
+        }
+
+        public static string ResolveGeminiKey(string overrideKey = "")
+        {
+            if (!string.IsNullOrEmpty(overrideKey)) return overrideKey.Trim();
+            return PriceHawkEnv.Get("GEMINI_API_KEY", "");
+        }
+
+        public static string ResolveBackendUrl(string overrideUrl = "")
+        {
+            if (!string.IsNullOrEmpty(overrideUrl)) return overrideUrl.Trim().TrimEnd('/');
+            return PriceHawkEnv.Get("BACKEND_BASE_URL", "").TrimEnd('/');
         }
 
         public static string CleanDigits(string raw)
@@ -137,8 +151,8 @@ namespace PriceHawk
                 yield break;
             }
 
-            // 2. If custom backend URL is configured, query it first
-            string baseUrl = string.IsNullOrEmpty(backendBaseUrl) ? "" : backendBaseUrl.Trim().TrimEnd('/');
+            // 2. If custom backend URL is configured in env, query it first
+            string baseUrl = ResolveBackendUrl(backendBaseUrl);
             if (!string.IsNullOrEmpty(baseUrl))
             {
                 string url = baseUrl + "/api/barcode/" + UnityWebRequest.EscapeURL(clean);
@@ -189,13 +203,13 @@ namespace PriceHawk
                 }
             }
 
-            // 4. Enrich with Gemini AI if API key is provided
-            string key = string.IsNullOrEmpty(geminiApiKey) ? "" : geminiApiKey.Trim();
+            // 4. Enrich with Gemini AI using env key
+            string key = ResolveGeminiKey(geminiApiKey);
             if (!string.IsNullOrEmpty(key))
             {
                 string prompt = !string.IsNullOrEmpty(itemTitle)
-                    ? "Product from barcode " + clean + ": \"" + itemTitle + "\" (brand: " + (string.IsNullOrEmpty(itemBrand) ? "unknown" : itemBrand) + "). Estimate its current Indian retail price (INR), 1-year low (INR), 1-year high / MRP (INR), cheapest major Indian store, and short buy/wait verdict. Return ONLY JSON: {\"name\":string,\"brand\":string,\"category\":string,\"currentPrice\":number,\"lowPrice\":number,\"highPrice\":number,\"launchPrice\":number,\"cheapestStore\":string,\"verdict\":string,\"nearLow\":boolean,\"confidence\":\"High\"|\"Medium\"|\"Low\"}"
-                    : "Look up barcode/UPC/EAN " + clean + ". Identify the product if known and estimate its Indian retail price (INR), 1-year low, 1-year high, cheapest Indian store, and short buy/wait verdict. Return ONLY JSON: {\"name\":string,\"brand\":string,\"category\":string,\"currentPrice\":number,\"lowPrice\":number,\"highPrice\":number,\"launchPrice\":number,\"cheapestStore\":string,\"verdict\":string,\"nearLow\":boolean,\"confidence\":\"High\"|\"Medium\"|\"Low\"}";
+                    ? "Product from barcode/QR " + clean + ": \"" + itemTitle + "\" (brand: " + (string.IsNullOrEmpty(itemBrand) ? "unknown" : itemBrand) + "). Provide its current Indian retail price on Amazon India (amazonPrice in INR) and Flipkart (flipkartPrice in INR), 1-year low (INR), MRP/launchPrice (INR), cheapestStore (\"Amazon\" or \"Flipkart\"), and a short buy/wait verdict. Return ONLY JSON: {\"name\":string,\"brand\":string,\"category\":string,\"currentPrice\":number,\"amazonPrice\":number,\"flipkartPrice\":number,\"lowPrice\":number,\"highPrice\":number,\"launchPrice\":number,\"cheapestStore\":string,\"verdict\":string,\"nearLow\":boolean,\"confidence\":\"High\"|\"Medium\"|\"Low\"}"
+                    : "Look up barcode/QR/UPC/EAN " + clean + ". Identify the product and provide its current Indian retail price on Amazon India (amazonPrice in INR) and Flipkart (flipkartPrice in INR), 1-year low (INR), MRP/launchPrice (INR), cheapestStore (\"Amazon\" or \"Flipkart\"), and a short buy/wait verdict. Return ONLY JSON: {\"name\":string,\"brand\":string,\"category\":string,\"currentPrice\":number,\"amazonPrice\":number,\"flipkartPrice\":number,\"lowPrice\":number,\"highPrice\":number,\"launchPrice\":number,\"cheapestStore\":string,\"verdict\":string,\"nearLow\":boolean,\"confidence\":\"High\"|\"Medium\"|\"Low\"}";
 
                 BarcodeScanResult geminiResult = null;
                 string geminiError = null;
@@ -268,7 +282,7 @@ namespace PriceHawk
             }
 
             string base64 = Convert.ToBase64String(jpegBytes);
-            string baseUrl = string.IsNullOrEmpty(backendBaseUrl) ? "" : backendBaseUrl.Trim().TrimEnd('/');
+            string baseUrl = ResolveBackendUrl(backendBaseUrl);
 
             // Optional custom backend image scan endpoint
             if (!string.IsNullOrEmpty(baseUrl))
@@ -296,16 +310,16 @@ namespace PriceHawk
                 }
             }
 
-            string key = string.IsNullOrEmpty(geminiApiKey) ? "" : geminiApiKey.Trim();
+            string key = ResolveGeminiKey(geminiApiKey);
             if (string.IsNullOrEmpty(key))
             {
-                onError?.Invoke("Add your free Gemini API key (or Custom Backend URL) to analyze camera snapshots.");
+                onError?.Invoke("Scanner service is not configured. Missing GEMINI_API_KEY in pricehawk.env.");
                 yield break;
             }
 
             string prompt = mode == "barcode"
-                ? "Inspect this photo closely. Read any visible barcode/QR number or product packaging. Identify the exact product and estimate its current Indian retail price (INR), 1-year low (INR), 1-year high (INR), launch MRP (INR), cheapest major Indian store (Amazon/Flipkart/Croma/Apple), and a short buy/wait verdict. Return ONLY JSON: {\"name\":string,\"brand\":string,\"category\":string,\"barcode\":string,\"currentPrice\":number,\"lowPrice\":number,\"highPrice\":number,\"launchPrice\":number,\"cheapestStore\":string,\"verdict\":string,\"nearLow\":boolean,\"confidence\":\"High\"|\"Medium\"|\"Low\"}"
-                : "Identify the primary consumer product in this photo. If a barcode is visible, include it; otherwise set barcode to \"\". Estimate its current Indian retail price (INR), 1-year low (INR), 1-year high (INR), launch MRP (INR), cheapest major Indian store (Amazon/Flipkart/Croma/Apple), and a short buy/wait verdict. Return ONLY JSON: {\"name\":string,\"brand\":string,\"category\":string,\"barcode\":string,\"currentPrice\":number,\"lowPrice\":number,\"highPrice\":number,\"launchPrice\":number,\"cheapestStore\":string,\"verdict\":string,\"nearLow\":boolean,\"confidence\":\"High\"|\"Medium\"|\"Low\"}";
+                ? "Inspect this photo closely. Read any visible QR code, barcode (EAN/UPC), or product packaging. Identify the exact product and provide its current Indian retail price on Amazon India (amazonPrice in INR) and Flipkart (flipkartPrice in INR), 1-year low (INR), MRP/launchPrice (INR), cheapestStore (\"Amazon\" or \"Flipkart\"), and a short buy/wait verdict. Return ONLY JSON: {\"name\":string,\"brand\":string,\"category\":string,\"barcode\":string,\"currentPrice\":number,\"amazonPrice\":number,\"flipkartPrice\":number,\"lowPrice\":number,\"highPrice\":number,\"launchPrice\":number,\"cheapestStore\":string,\"verdict\":string,\"nearLow\":boolean,\"confidence\":\"High\"|\"Medium\"|\"Low\"}"
+                : "Identify the primary consumer product in this photo. If a QR code or barcode is visible, include it in barcode; otherwise set barcode to \"\". Provide its current Indian retail price on Amazon India (amazonPrice in INR) and Flipkart (flipkartPrice in INR), 1-year low (INR), MRP/launchPrice (INR), cheapestStore (\"Amazon\" or \"Flipkart\"), and a short buy/wait verdict. Return ONLY JSON: {\"name\":string,\"brand\":string,\"category\":string,\"barcode\":string,\"currentPrice\":number,\"amazonPrice\":number,\"flipkartPrice\":number,\"lowPrice\":number,\"highPrice\":number,\"launchPrice\":number,\"cheapestStore\":string,\"verdict\":string,\"nearLow\":boolean,\"confidence\":\"High\"|\"Medium\"|\"Low\"}";
 
             string url = "https://generativelanguage.googleapis.com/v1beta/models/" + GeminiModel + ":generateContent?key=" + UnityWebRequest.EscapeURL(key);
             string jsonBody = "{\"contents\":[{\"parts\":[{\"text\":\"" + EscapeJson(prompt) + "\"},{\"inlineData\":{\"mimeType\":\"image/jpeg\",\"data\":\"" + base64 + "\"}}]}],\"generationConfig\":{\"temperature\":0.2,\"responseMimeType\":\"application/json\"}}";
@@ -395,11 +409,13 @@ namespace PriceHawk
                 category = p.category,
                 barcode = string.IsNullOrEmpty(barcode) ? p.barcode : barcode,
                 currentPrice = p.price,
+                amazonPrice = p.amazonPrice,
+                flipkartPrice = p.flipkartPrice,
                 lowPrice = p.lowestEver,
                 highPrice = p.highestEver,
                 launchPrice = p.original,
                 cheapestStore = p.BestStoreName,
-                verdict = p.price <= p.lowestEver * 1.05f ? "Near 1-year low — good time to buy." : "Tracked in your PriceHawk watchlist.",
+                verdict = p.price <= p.lowestEver * 1.05f ? "Near 1-year low — good time to buy." : "Tracked on Amazon & Flipkart.",
                 nearLow = p.price <= p.lowestEver * 1.05f,
                 confidence = "High",
                 source = source,
@@ -409,8 +425,10 @@ namespace PriceHawk
 
         static BarcodeScanResult ToScanResult(GeminiProductJson parsed, string barcode, string source)
         {
-            int cur = Mathf.Max(100, parsed.currentPrice > 0 ? parsed.currentPrice : 999);
-            int low = Mathf.Max(100, parsed.lowPrice > 0 ? parsed.lowPrice : Mathf.RoundToInt(cur * 0.85f));
+            int amz = parsed.amazonPrice > 0 ? parsed.amazonPrice : (parsed.currentPrice > 0 ? parsed.currentPrice : 999);
+            int flp = parsed.flipkartPrice > 0 ? parsed.flipkartPrice : Mathf.RoundToInt(amz * 1.02f / 100f) * 100;
+            int cur = Mathf.Max(100, Mathf.Min(amz, flp));
+            int low = Mathf.Max(100, parsed.lowPrice > 0 ? parsed.lowPrice : Mathf.RoundToInt(cur * 0.88f));
             int high = Mathf.Max(cur, parsed.highPrice > 0 ? parsed.highPrice : Mathf.RoundToInt(cur * 1.15f));
             int launch = Mathf.Max(high, parsed.launchPrice > 0 ? parsed.launchPrice : high);
 
@@ -421,11 +439,13 @@ namespace PriceHawk
                 category = string.IsNullOrEmpty(parsed.category) ? "Electronics" : parsed.category,
                 barcode = string.IsNullOrEmpty(barcode) ? parsed.barcode : barcode,
                 currentPrice = cur,
+                amazonPrice = amz,
+                flipkartPrice = flp,
                 lowPrice = low,
                 highPrice = high,
                 launchPrice = launch,
-                cheapestStore = string.IsNullOrEmpty(parsed.cheapestStore) ? "Amazon" : parsed.cheapestStore,
-                verdict = string.IsNullOrEmpty(parsed.verdict) ? "Live AI price estimate." : parsed.verdict,
+                cheapestStore = amz <= flp ? "Amazon" : "Flipkart",
+                verdict = string.IsNullOrEmpty(parsed.verdict) ? "Live Amazon & Flipkart estimate." : parsed.verdict,
                 nearLow = parsed.nearLow || cur <= low * 1.06f,
                 confidence = string.IsNullOrEmpty(parsed.confidence) ? "Medium" : parsed.confidence,
                 source = source

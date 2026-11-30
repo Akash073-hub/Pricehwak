@@ -9,7 +9,7 @@ namespace PriceHawk
 {
     public partial class PriceHawkApp : MonoBehaviour
     {
-        const string SaveKey = "pricehawk-v3";
+        const string SaveKey = "pricehawk-v4";
 
         SaveData data = new SaveData();
         List<Product> products => data.products;
@@ -26,14 +26,14 @@ namespace PriceHawk
         Coroutine toastRoutine;
 
         string tab = "Dashboard";
-        string selectedId = "15pm";
+        string selectedId = "ip16";
         string searchQuery = "";
         string homeCategory = "All";
         string alertFilter = "All";
         string newOrderCategory = "Electronics";
         string newOrderStore = "Amazon";
-        string spendStoreFilter = "Amazon";
-        string lastStoreSyncTime = "Just now";
+        string spendStoreFilter = "All Stores";
+        string lastStoreSyncTime = "Live";
         int range = 1;
 
         string draftTarget = "";
@@ -48,8 +48,6 @@ namespace PriceHawk
 
         string scanMode = "barcode";
         string draftBarcode = "";
-        string draftGeminiKey = "";
-        string draftBackendUrl = "";
         bool scanBusy;
         string scanStatusMsg = "";
         string scanErrorMsg = "";
@@ -57,8 +55,6 @@ namespace PriceHawk
         WebCamTexture webCamTex;
         RawImage scanPreviewImage;
         InputField barcodeInput;
-        InputField geminiKeyInput;
-        InputField backendUrlInput;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         static void Boot()
@@ -140,8 +136,6 @@ namespace PriceHawk
                 if (!string.IsNullOrEmpty(saved.userEmail)) data.userEmail = saved.userEmail;
                 if (saved.monthlyBudget > 0) data.monthlyBudget = saved.monthlyBudget;
                 if (saved.lifetimeSaved > 0) data.lifetimeSaved = saved.lifetimeSaved;
-                if (!string.IsNullOrEmpty(saved.geminiApiKey)) data.geminiApiKey = saved.geminiApiKey;
-                if (!string.IsNullOrEmpty(saved.backendBaseUrl)) data.backendBaseUrl = saved.backendBaseUrl;
             }
             catch (Exception e)
             {
@@ -149,8 +143,6 @@ namespace PriceHawk
             }
 
             draftEmail = data.userEmail;
-            draftGeminiKey = data.geminiApiKey ?? "";
-            draftBackendUrl = data.backendBaseUrl ?? "";
         }
 
         void Save()
@@ -388,8 +380,6 @@ namespace PriceHawk
             if (orderTitleInput != null) draftOrderTitle = orderTitleInput.text;
             if (orderAmountInput != null) draftOrderAmount = orderAmountInput.text;
             if (barcodeInput != null) draftBarcode = barcodeInput.text;
-            if (geminiKeyInput != null) draftGeminiKey = geminiKeyInput.text;
-            if (backendUrlInput != null) draftBackendUrl = backendUrlInput.text;
         }
 
         void Render()
@@ -402,8 +392,6 @@ namespace PriceHawk
             orderTitleInput = null;
             orderAmountInput = null;
             barcodeInput = null;
-            geminiKeyInput = null;
-            backendUrlInput = null;
 
             BuildNavBar();
 

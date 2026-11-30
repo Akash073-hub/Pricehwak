@@ -5,6 +5,9 @@
 [Oo]bj/
 [Bb]uild/
 [Bb]uilds/
+.utmp/
+Assets/Resources/pricehawk.env.txt
+Assets/Resources/pricehawk.env.txt.meta
 *.csproj
 *.unityproj
 *.sln

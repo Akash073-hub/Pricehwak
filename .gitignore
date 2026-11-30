@@ -1,0 +1,4 @@
+.env
+.hallmark/
+*.apk
+.DS_Store
