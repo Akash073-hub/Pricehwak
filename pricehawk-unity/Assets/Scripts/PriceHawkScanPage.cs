@@ -169,9 +169,6 @@ namespace PriceHawk
             if (!string.IsNullOrEmpty(res.verdict))
                 PriceHawkUI.Label(card, res.verdict, 13, res.nearLow ? PriceHawkTheme.Green : PriceHawkTheme.Ink, FontStyle.Bold);
 
-            PriceHawkUI.ActionButton(card, "Speak Price Aloud", () => PriceHawkSpeech.SpeakPrice(res),
-                PriceHawkTheme.Surface2, PriceHawkTheme.Ink, 42, 13, false, PriceHawkTheme.Border);
-
             var actionRow = PriceHawkUI.HStack(card, "ScanActionRow", 10, TextAnchor.MiddleLeft, true);
             PriceHawkUI.ActionButton(actionRow, "Compare & Track", () =>
             {
@@ -256,7 +253,6 @@ namespace PriceHawk
                     scanStatusMsg = "";
                     lastScanResult = res;
                     ShowToast("Found " + res.name + " • " + PriceHawkTheme.Inr(res.currentPrice), PriceHawkTheme.Green);
-                    PriceHawkSpeech.SpeakPrice(res);
                     Render();
                 },
                 err =>
@@ -424,7 +420,6 @@ namespace PriceHawk
                     scanStatusMsg = "";
                     lastScanResult = res;
                     ShowToast("Found " + res.name + " • " + PriceHawkTheme.Inr(res.currentPrice), PriceHawkTheme.Green);
-                    PriceHawkSpeech.SpeakPrice(res);
                     Render();
                 },
                 err =>

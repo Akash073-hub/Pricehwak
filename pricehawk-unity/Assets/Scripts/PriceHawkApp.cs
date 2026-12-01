@@ -371,7 +371,6 @@ namespace PriceHawk
         void OnDestroy()
         {
             StopScanCamera();
-            PriceHawkSpeech.Shutdown();
         }
 
         void SyncDraftInputs()
