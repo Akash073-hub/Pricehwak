@@ -60,6 +60,8 @@ namespace PriceHawk
         [Serializable]
         class GeminiProductJson
         {
+            public bool isProduct;
+            public string reason;
             public string name;
             public string brand;
             public string category;
@@ -318,8 +320,8 @@ namespace PriceHawk
             }
 
             string prompt = mode == "barcode"
-                ? "Inspect this photo closely. Read any visible QR code, barcode (EAN/UPC), or product packaging. Identify the exact product and provide its current Indian retail price on Amazon India (amazonPrice in INR) and Flipkart (flipkartPrice in INR), 1-year low (INR), MRP/launchPrice (INR), cheapestStore (\"Amazon\" or \"Flipkart\"), and a short buy/wait verdict. Return ONLY JSON: {\"name\":string,\"brand\":string,\"category\":string,\"barcode\":string,\"currentPrice\":number,\"amazonPrice\":number,\"flipkartPrice\":number,\"lowPrice\":number,\"highPrice\":number,\"launchPrice\":number,\"cheapestStore\":string,\"verdict\":string,\"nearLow\":boolean,\"confidence\":\"High\"|\"Medium\"|\"Low\"}"
-                : "Identify the primary consumer product in this photo. If a QR code or barcode is visible, include it in barcode; otherwise set barcode to \"\". Provide its current Indian retail price on Amazon India (amazonPrice in INR) and Flipkart (flipkartPrice in INR), 1-year low (INR), MRP/launchPrice (INR), cheapestStore (\"Amazon\" or \"Flipkart\"), and a short buy/wait verdict. Return ONLY JSON: {\"name\":string,\"brand\":string,\"category\":string,\"barcode\":string,\"currentPrice\":number,\"amazonPrice\":number,\"flipkartPrice\":number,\"lowPrice\":number,\"highPrice\":number,\"launchPrice\":number,\"cheapestStore\":string,\"verdict\":string,\"nearLow\":boolean,\"confidence\":\"High\"|\"Medium\"|\"Low\"}";
+                ? "Inspect this photo closely. ONLY if it clearly shows a retail product, product packaging, barcode (EAN/UPC), or product QR code, set isProduct to true and return its exact product details with real Amazon India (amazonPrice in INR) and Flipkart (flipkartPrice in INR) prices. If it shows a person, face, room, blank wall, or anything that is NOT a retail product, set isProduct to false, set all prices to 0, and explain briefly in reason. Return ONLY JSON: {\"isProduct\":boolean,\"reason\":string,\"name\":string,\"brand\":string,\"category\":string,\"barcode\":string,\"currentPrice\":number,\"amazonPrice\":number,\"flipkartPrice\":number,\"lowPrice\":number,\"highPrice\":number,\"launchPrice\":number,\"cheapestStore\":string,\"verdict\":string,\"nearLow\":boolean,\"confidence\":\"High\"|\"Medium\"|\"Low\"}"
+                : "Inspect this photo closely. ONLY if it clearly shows a buyable consumer retail product, set isProduct to true and return its exact product name, brand, real Amazon India (amazonPrice in INR) and Flipkart (flipkartPrice in INR) prices, 1-year low, MRP/launchPrice, cheapestStore (\"Amazon\" or \"Flipkart\"), and short buy/wait verdict. If the photo shows a person, face, hand, empty desk, or non-product, set isProduct to false, set all prices to 0, and explain briefly in reason. Return ONLY JSON: {\"isProduct\":boolean,\"reason\":string,\"name\":string,\"brand\":string,\"category\":string,\"barcode\":string,\"currentPrice\":number,\"amazonPrice\":number,\"flipkartPrice\":number,\"lowPrice\":number,\"highPrice\":number,\"launchPrice\":number,\"cheapestStore\":string,\"verdict\":string,\"nearLow\":boolean,\"confidence\":\"High\"|\"Medium\"|\"Low\"}";
 
             string url = "https://generativelanguage.googleapis.com/v1beta/models/" + GeminiModel + ":generateContent?key=" + UnityWebRequest.EscapeURL(key);
             string jsonBody = "{\"contents\":[{\"parts\":[{\"text\":\"" + EscapeJson(prompt) + "\"},{\"inlineData\":{\"mimeType\":\"image/jpeg\",\"data\":\"" + base64 + "\"}}]}],\"generationConfig\":{\"temperature\":0.2,\"responseMimeType\":\"application/json\"}}";
@@ -340,9 +342,18 @@ namespace PriceHawk
                 }
 
                 var parsed = ParseGeminiResponse(req.downloadHandler.text);
-                if (parsed == null || string.IsNullOrEmpty(parsed.name))
+                if (parsed == null)
                 {
-                    onError?.Invoke("Could not identify product or barcode from the image.");
+                    onError?.Invoke("Could not read response. Point the camera clearly at a retail product or barcode.");
+                    yield break;
+                }
+
+                if (!parsed.isProduct || !HasValidProductAndPrice(parsed))
+                {
+                    string msg = !string.IsNullOrEmpty(parsed.reason)
+                        ? parsed.reason
+                        : "No retail product detected. Point the camera at a product, packaging, or barcode.";
+                    onError?.Invoke(msg);
                     yield break;
                 }
 
@@ -423,13 +434,22 @@ namespace PriceHawk
             };
         }
 
+        static bool HasValidProductAndPrice(GeminiProductJson parsed)
+        {
+            if (parsed == null || string.IsNullOrEmpty(parsed.name)) return false;
+            string n = parsed.name.Trim().ToLowerInvariant();
+            if (n.Contains("unknown") || n == "none" || n == "n/a" || n.Contains("person") || n.Contains("human"))
+                return false;
+            return parsed.amazonPrice > 0 || parsed.flipkartPrice > 0 || parsed.currentPrice > 0;
+        }
+
         static BarcodeScanResult ToScanResult(GeminiProductJson parsed, string barcode, string source)
         {
-            int amz = parsed.amazonPrice > 0 ? parsed.amazonPrice : (parsed.currentPrice > 0 ? parsed.currentPrice : 999);
-            int flp = parsed.flipkartPrice > 0 ? parsed.flipkartPrice : Mathf.RoundToInt(amz * 1.02f / 100f) * 100;
-            int cur = Mathf.Max(100, Mathf.Min(amz, flp));
-            int low = Mathf.Max(100, parsed.lowPrice > 0 ? parsed.lowPrice : Mathf.RoundToInt(cur * 0.88f));
-            int high = Mathf.Max(cur, parsed.highPrice > 0 ? parsed.highPrice : Mathf.RoundToInt(cur * 1.15f));
+            int amz = parsed.amazonPrice > 0 ? parsed.amazonPrice : parsed.currentPrice;
+            int flp = parsed.flipkartPrice > 0 ? parsed.flipkartPrice : parsed.currentPrice;
+            int cur = (amz > 0 && flp > 0) ? Mathf.Min(amz, flp) : Mathf.Max(amz, flp);
+            int low = parsed.lowPrice > 0 ? parsed.lowPrice : cur;
+            int high = Mathf.Max(cur, parsed.highPrice > 0 ? parsed.highPrice : cur);
             int launch = Mathf.Max(high, parsed.launchPrice > 0 ? parsed.launchPrice : high);
 
             return new BarcodeScanResult

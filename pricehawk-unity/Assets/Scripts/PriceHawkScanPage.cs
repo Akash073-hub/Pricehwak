@@ -259,6 +259,7 @@ namespace PriceHawk
                 {
                     scanBusy = false;
                     scanStatusMsg = "";
+                    lastScanResult = null;
                     scanErrorMsg = err;
                     Render();
                 }));
@@ -426,6 +427,7 @@ namespace PriceHawk
                 {
                     scanBusy = false;
                     scanStatusMsg = "";
+                    lastScanResult = null;
                     scanErrorMsg = err;
                     Render();
                 }));
