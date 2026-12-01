@@ -149,7 +149,7 @@ namespace PriceHawk
 
             var hActions = PriceHawkUI.HStack(hero, "HActions", 10, TextAnchor.MiddleLeft, true);
             PriceHawkUI.ActionButton(hActions, "Set Price Alert", () => Show("Price Alerts"), PriceHawkTheme.Ink, PriceHawkTheme.Cream, 46, 14);
-            string bestUrl = p.amazonPrice <= p.flipkartPrice ? p.amazonUrl : p.flipkartUrl;
+            string bestUrl = p.amazonPrice <= p.flipkartPrice ? p.GetAmazonUrl() : p.GetFlipkartUrl();
             PriceHawkUI.ActionButton(hActions, "Buy on " + p.BestStoreName, () => Application.OpenURL(bestUrl),
                 PriceHawkTheme.Accent, PriceHawkTheme.Cream, 46, 14);
 
@@ -194,7 +194,7 @@ namespace PriceHawk
             string[] storeShort = { "Amazon", "Flipkart" };
             int[] storePrices = { p.amazonPrice, p.flipkartPrice };
             string[] storeNotes = { "Official seller • Free delivery", "Flipkart Assured • Bank offers" };
-            string[] storeUrls = { p.amazonUrl, p.flipkartUrl };
+            string[] storeUrls = { p.GetAmazonUrl(), p.GetFlipkartUrl() };
             int minStorePrice = Mathf.Min(storePrices[0], storePrices[1]);
 
             for (int i = 0; i < stores.Length; i++)

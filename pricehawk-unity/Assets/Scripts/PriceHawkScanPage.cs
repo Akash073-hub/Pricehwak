@@ -169,6 +169,20 @@ namespace PriceHawk
             if (!string.IsNullOrEmpty(res.verdict))
                 PriceHawkUI.Label(card, res.verdict, 13, res.nearLow ? PriceHawkTheme.Green : PriceHawkTheme.Ink, FontStyle.Bold);
 
+            string query = Uri.EscapeDataString(string.IsNullOrEmpty(res.name) ? "electronics" : res.name);
+            string amzUrl = "https://www.amazon.in/s?k=" + query;
+            string flpUrl = "https://www.flipkart.com/search?q=" + query;
+
+            var storeLinksRow = PriceHawkUI.HStack(card, "ScanStoreLinks", 10, TextAnchor.MiddleLeft, true);
+            PriceHawkUI.ActionButton(storeLinksRow, "Open Amazon", () => Application.OpenURL(amzUrl),
+                amz <= flp ? PriceHawkTheme.Accent : PriceHawkTheme.Surface,
+                amz <= flp ? PriceHawkTheme.Cream : PriceHawkTheme.Ink,
+                44, 14, false, amz <= flp ? (Color?)null : PriceHawkTheme.Border);
+            PriceHawkUI.ActionButton(storeLinksRow, "Open Flipkart", () => Application.OpenURL(flpUrl),
+                flp < amz ? PriceHawkTheme.Accent : PriceHawkTheme.Surface,
+                flp < amz ? PriceHawkTheme.Cream : PriceHawkTheme.Ink,
+                44, 14, false, flp < amz ? (Color?)null : PriceHawkTheme.Border);
+
             var actionRow = PriceHawkUI.HStack(card, "ScanActionRow", 10, TextAnchor.MiddleLeft, true);
             PriceHawkUI.ActionButton(actionRow, "Compare & Track", () =>
             {
